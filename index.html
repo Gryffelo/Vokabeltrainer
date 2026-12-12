@@ -264,15 +264,6 @@ th {
     margin-top:14px;
 }
 
-/* [Artikel] Buttons der/die/das */
-.article-actions{display:flex;gap:10px;margin-top:14px}
-.article-actions button{flex:1;color:#fff;font-weight:700;font-size:1.2rem;padding:14px}
-.article-actions .art-der{background:#1d5fbf}
-.article-actions .art-die{background:#b42318}
-.article-actions .art-das{background:#16803c}
-/* Datensicherung */
-.backup-box{margin-top:22px;padding-top:14px;border-top:1px solid rgba(127,127,127,.3)}
-.backup-box h3{margin:0 0 6px}
 .status {
     min-height:1.4em;
 }
@@ -291,23 +282,6 @@ th {
   .language-select:focus { outline:3px solid rgba(70,120,220,.22); outline-offset:2px; }
   .translate-field,.speak-card{display:block;margin:7px 0 0;background:#e8f0fe;color:#174ea6;border-radius:8px;padding:8px 11px;font-weight:600;}
   .delete-cell { width:48px; text-align:center; }
-  /* [Bearbeiten+Suche] */
-  #wordRows td.delete-cell, #list thead th.delete-cell { width:96px; white-space:nowrap; }
-  .edit-one, .save-one, .cancel-one {
-    display:inline-flex; align-items:center; justify-content:center;
-    min-width:36px; min-height:36px; padding:4px; margin-right:6px; border:0; border-radius:8px;
-    background:#2563eb; color:#fff; font-size:1.05rem; line-height:1; cursor:pointer;
-    box-shadow:0 1px 3px rgba(0,0,0,.16);
-  }
-  .save-one { background:#16a34a; }
-  .cancel-one { background:#6b7280; }
-  .edit-one:hover { background:#1d4ed8; } .save-one:hover { background:#15803d; } .cancel-one:hover { background:#4b5563; }
-  .edit-input { width:100%; min-width:90px; box-sizing:border-box; padding:6px 8px; font-size:1rem; }
-  tr.editing td { background:#fefce8; }
-  @media (prefers-color-scheme: dark) { tr.editing td { background:#3b3a1e; } }
-  .list-search { width:100%; max-width:440px; box-sizing:border-box; padding:10px 12px; font-size:1rem; border-radius:10px; margin:0 0 6px; }
-  #listSearchInfo { font-size:.9rem; opacity:.78; margin:0 0 8px; min-height:1.2em; }
-  /* [/Bearbeiten+Suche] */
   .delete-one {
     display:inline-flex; align-items:center; justify-content:center;
     min-width:36px; min-height:36px; padding:4px; border:0; border-radius:8px;
@@ -387,11 +361,11 @@ th {
     <div class="row">
      <div>
       <label for="word"><span id="foreignLanguageFlag" class="language-flag" aria-hidden="true">🇩🇪</span> <span data-i18n="language.foreign">Fremdsprache</span></label>
-      <input id="word" type="text"/><button type="button" class="speak-card" id="recognizeEntryWord" title="Spracheingabe in der Fremdsprache" data-i18n="speech.input_button" data-i18n-title="speech.input_foreign_title">🎙️ Spracheingabe</button><button type="button" class="speak-card" id="speakEntryWord">🔊 Vorlesen</button><button type="button" class="translate-field" id="translateWord">Übersetzen aus Muttersprache</button>
+      <input id="word" type="text"/><button type="button" class="speak-card" id="recognizeEntryWord" title="Spracheingabe in der Fremdsprache">🎙️ Spracheingabe</button><button type="button" class="speak-card" id="speakEntryWord">🔊 Vorlesen</button><button type="button" class="translate-field" id="translateWord">Übersetzen aus Muttersprache</button>
      </div>
      <div>
       <label for="translation"><span id="nativeLanguageFlag" class="language-flag" aria-hidden="true">🇩🇪</span> <span data-i18n="language.native">Muttersprache</span></label>
-      <input id="translation" type="text"/><button type="button" class="speak-card" id="recognizeEntryTranslation" title="Spracheingabe in der Muttersprache" data-i18n="speech.input_button" data-i18n-title="speech.input_native_title">🎙️ Spracheingabe</button><button type="button" class="speak-card" id="speakEntryTranslation">🔊 Vorlesen</button><button type="button" class="translate-field" id="translateTranslation">Übersetzen aus Fremdsprache</button>
+      <input id="translation" type="text"/><button type="button" class="speak-card" id="recognizeEntryTranslation" title="Spracheingabe in der Muttersprache">🎙️ Spracheingabe</button><button type="button" class="speak-card" id="speakEntryTranslation">🔊 Vorlesen</button><button type="button" class="translate-field" id="translateTranslation">Übersetzen aus Fremdsprache</button>
      </div>
      <div>
       <label for="pronunciation"><span data-i18n="entry.hint_label">Hinweis (optional)</span></label>
@@ -469,7 +443,6 @@ th {
        Nicht gewusst
       </button>
      </div>
-     <div class="article-actions" id="practiceArticles" hidden=""><button type="button" class="art-der" data-article="der">der</button><button type="button" class="art-die" data-article="die">die</button><button type="button" class="art-das" data-article="das">das</button></div>
      <p class="status" id="practiceStatus">
      </p>
     </div>
@@ -518,7 +491,6 @@ th {
       Nicht gewusst
      </button>
     </div>
-    <div class="article-actions" id="testArticles" hidden=""><button type="button" class="art-der" data-article="der">der</button><button type="button" class="art-die" data-article="die">die</button><button type="button" class="art-das" data-article="das">das</button></div>
     <p class="status" id="testStatus">
     </p>
    </section>
@@ -527,10 +499,6 @@ th {
      Vokabelliste
     </h2>
     <div class="row list-toolbar"><p id="sortHelp">Zum Sortieren auf eine Spaltenüberschrift klicken.</p><button id="deleteDuplicates" class="danger">Duplikate löschen</button></div>
-    <!-- [Bearbeiten+Suche] -->
-    <input id="listSearch" class="list-search" type="search" autocomplete="off" placeholder="Vokabeln suchen …" aria-label="Vokabeln suchen" data-i18n-placeholder="list.search_placeholder" data-i18n-aria-label="list.search_placeholder"/>
-    <p id="listSearchInfo" aria-live="polite"></p>
-    <!-- [/Bearbeiten+Suche] -->
     <p class="status" id="listStatus" aria-live="polite"></p>
     <div class="tablewrap">
      <table>
@@ -600,18 +568,6 @@ th {
     </div>
     <p class="status" id="settingsStatus">
     </p>
-    <!-- BEGIN Datensicherung (HTML) -->
-    <div class="backup-box" id="backupBox">
-     <h3 data-i18n="backup.heading">Datensicherung</h3>
-     <p class="muted small" data-i18n="backup.help">Sichert alle Listen mit Lernfortschritt und Einstellungen in eine Datei. Mit der Wiederherstellung wird der Stand aus der Datei vollständig zurückgeholt.</p>
-     <div class="actions">
-      <button type="button" id="backupDownload" data-i18n="backup.download">Sicherung aller Listen herunterladen</button>
-      <label class="btn" for="backupFile"><span data-i18n="backup.restore">Sicherung wiederherstellen</span></label>
-      <input accept=".json,application/json" hidden="" id="backupFile" type="file"/>
-     </div>
-     <p class="status" id="backupStatus"></p>
-    </div>
-    <!-- END Datensicherung (HTML) -->
    </section>
   </div>
   <script>
@@ -633,7 +589,6 @@ th {
     activeCollection.nativeLanguage=settings.nativeLanguage||'de';
   }
   let practiceWord=null,practiceOrder=[],practicePos=0,testWord=null,testStage=0,testOrder=[],testPos=0;
-  let editingWord=null; // [Bearbeiten+Suche] Vokabel, die gerade in der Liste bearbeitet wird
   if(!['word','answer','hint','index','timestamp'].includes(settings.sort)){settings.sort='timestamp';settings.sortDesc=true;}
   function loadSettings(){
     const defaults={
@@ -763,7 +718,7 @@ th {
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
       if (!parent || ['SCRIPT','STYLE','OPTION'].includes(parent.tagName)) continue;
-      if (parent.closest('[data-no-translate], input, textarea, .word, .revealed, #wordRows, #practiceWord, #testWord, #collectionToggle, .collection-add, #practiceCount, #testCount, #practiceStatus, #testStatus, #entryStatus, #listStatus, #settingsStatus, #backupStatus, #list thead th[data-sort]')) continue;
+      if (parent.closest('[data-no-translate], input, textarea, .word, .revealed, #wordRows, #practiceWord, #testWord, #collectionToggle, .collection-add, #practiceCount, #testCount, #practiceStatus, #testStatus, #entryStatus, #listStatus, #settingsStatus, #list thead th[data-sort]')) continue;
       if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
       const original = String(originalTextNodes.get(node) || '');
       const trimmed = original.trim();
@@ -955,7 +910,6 @@ th {
   function currentPractice(){
     if(practiceWord&&words.includes(practiceWord)&&ts(practiceWord)<=Date.now())return practiceWord;
     practiceWord=null;
-    refillPracticeOrder();
     while(practicePos<practiceOrder.length){
       const w=practiceOrder[practicePos++];
       if(words.includes(w)&&ts(w)<=Date.now()){
@@ -965,29 +919,6 @@ th {
     }
     return practiceWord
   }
-  // Neu fällig gewordene Vokabeln hinten an die Übungsliste anhängen.
-  // Ist die Liste leer, entspricht das einem kompletten Neuaufbau.
-  function refillPracticeOrder(){
-    practiceOrder=practiceOrder.slice(practicePos);
-    practicePos=0;
-    const queued=new Set(practiceOrder);
-    const fresh=dueWords().filter(w=>!queued.has(w));
-    if($('randomPractice').checked)for(let i=fresh.length-1;i>0;i--){
-      const j=Math.floor(Math.random()*(i+1));
-      [fresh[i],fresh[j]]=[fresh[j],fresh[i]]
-    }
-    practiceOrder.push(...fresh)
-  }
-  // Fälligkeit regelmäßig prüfen: Zähler aktualisieren und, wenn gerade
-  // keine Karte angezeigt wird, die nächste fällige Vokabel einblenden.
-  function checkNewlyDue(){
-    if(document.hidden)return;
-    const dueCount=dueWords().length;
-    $('practiceCount').textContent=t('counter.practice',{due:dueCount,total:words.length});
-    if(!practiceWord&&dueCount>0)renderPractice()
-  }
-  setInterval(checkNewlyDue,30000);
-  document.addEventListener('visibilitychange',checkNewlyDue);
   function resetReveal(kind){
     const hintButton=$(kind==='practice'?'showPracticeHint':'showTestHint'),solutionButton=$(kind==='practice'?'showPracticeSolution':'showTestSolution');
     const hint=$(kind==='practice'?'practiceHint':'testHint'),solution=$(kind==='practice'?'practiceSolution':'testSolution');
@@ -1001,34 +932,6 @@ th {
     const unknownButton=$(kind==='practice'?'wrongAnswer':'testUnknown');
     if(knownButton)knownButton.disabled=true;
     if(unknownButton)unknownButton.disabled=true;
-    const articles=$(kind==='practice'?'practiceArticles':'testArticles');
-    articles.hidden=true;
-    articles.querySelectorAll('button').forEach(b=>b.hidden=false);
-    articleMissed[kind]=false;
-  }
-  const articleMissed={practice:false,test:false};
-  // [Artikel] Ist der Hinweis genau "der", "die" oder "das" (ohne Groß-/Kleinschreibung,
-  // Leerzeichen ignoriert), werden Hinweis und Gewusst/Nicht gewusst durch Artikel-Buttons ersetzt.
-  function articleOf(w){
-    const a=String(w&&w.hint||'').trim().toLowerCase();
-    return ['der','die','das'].includes(a)?a:null
-  }
-  function applyArticleMode(kind,w){
-    const art=!!articleOf(w),p=kind==='practice';
-    $(p?'practiceHintSlot':'testHintSlot').hidden=art;
-    $(p?'rightAnswer':'testKnown').parentElement.hidden=art;
-    $(p?'practiceArticles':'testArticles').hidden=!art||$(p?'practiceSolution':'testSolution').hidden;
-  }
-  // Falscher Artikel: Button ausblenden, bis der richtige gewählt wird.
-  // Gewusst nur, wenn der richtige Artikel beim ersten Versuch gewählt wurde.
-  function chooseArticle(kind,w,button,grade){
-    if(!w||!articleOf(w))return;
-    if(button.dataset.article!==articleOf(w)){
-      button.hidden=true;
-      articleMissed[kind]=true;
-      return
-    }
-    grade(!articleMissed[kind])
   }
   function renderPractice(){
     let w=currentPractice();
@@ -1039,8 +942,7 @@ th {
     $('showPracticeHint').disabled=!w||!w.hint;
     $('showPracticeSolution').disabled=!w;
     $('rightAnswer').disabled=!w||$('practiceSolution').hidden;
-    $('wrongAnswer').disabled=!w||$('practiceSolution').hidden;
-    applyArticleMode('practice',w)
+    $('wrongAnswer').disabled=!w||$('practiceSolution').hidden
   }
   $('randomPractice').checked=!!settings.randomPractice;
   $('randomPractice').onchange=()=>{
@@ -1063,7 +965,6 @@ th {
     $('showPracticeSolution').hidden=true;
     $('rightAnswer').disabled=false;
     $('wrongAnswer').disabled=false;
-    applyArticleMode('practice',practiceWord);
     $('practiceStatus').textContent=''
   }
   function formatDuration(ms){
@@ -1127,8 +1028,7 @@ th {
     $('showTestHint').disabled=!w||!w.hint;
     $('showTestSolution').disabled=!w;
     $('testKnown').disabled=!w||$('testSolution').hidden;
-    $('testUnknown').disabled=!w||$('testSolution').hidden;
-    applyArticleMode('test',w)
+    $('testUnknown').disabled=!w||$('testSolution').hidden
   }
   function revealTestHint(){
     let w=currentTest();
@@ -1146,7 +1046,6 @@ th {
     $('showTestSolution').hidden=true;
     $('testKnown').disabled=false;
     $('testUnknown').disabled=false;
-    applyArticleMode('test',w);
     $('testStatus').textContent=''
   }
   $('showTestHint').onclick=revealTestHint;
@@ -1166,9 +1065,6 @@ th {
     save()
   }
   $('testKnown').onclick=()=>markTest(true);
-  // [Artikel] Klick auf der/die/das: richtiger Artikel = Gewusst, sonst Nicht gewusst
-  document.querySelectorAll('#practiceArticles button').forEach(b=>b.onclick=()=>chooseArticle('practice',practiceWord,b,gradePractice));
-  document.querySelectorAll('#testArticles button').forEach(b=>b.onclick=()=>chooseArticle('test',currentTest(),b,markTest));
   $('testUnknown').onclick=()=>markTest(false);
   $('restartTest').onclick=()=>{
     words.forEach(w=>w.tested=false);
@@ -1232,7 +1128,7 @@ th {
         th.onkeydown=null;
       }
     });
-    let arr=words.map((w,i)=>({...w,_i:i,_ref:w}));
+    let arr=words.map((w,i)=>({...w,_i:i}));
     const valueFor=(w,key)=>{
       if(key==='word')return shownWord(w);
       if(key==='answer')return shownAnswer(w);
@@ -1251,17 +1147,8 @@ th {
       if(cmp===0)cmp=a._i-b._i;
       return cmp*(settings.sortDesc?-1:1);
     });
-    // [Bearbeiten+Suche] Suche: filtert nach Fremdsprache, Muttersprache und Hinweis (ohne Groß-/Kleinschreibung und Akzente)
-    const searchField=$('listSearch');
-    const query=searchKey(searchField?searchField.value:'');
-    const total=arr.length;
-    if(query)arr=arr.filter(w=>w._ref===editingWord||[w.word,w.translation,w.hint].some(v=>searchKey(v).includes(query)));
-    const info=$('listSearchInfo');
-    if(info)info.textContent=query?t('list.search_count',{shown:arr.length,total}):'';
-    if(editingWord&&!words.includes(editingWord))editingWord=null;
     $('wordRows').innerHTML='';
     for(const w of arr){
-      if(w._ref===editingWord){$('wordRows').appendChild(renderEditRow(w));continue;}
       const tr=document.createElement('tr');
       const deleteTd=document.createElement('td');
       deleteTd.className='delete-cell';
@@ -1271,18 +1158,8 @@ th {
       deleteButton.textContent='🗑';
       deleteButton.title=t('list.delete_word');
       deleteButton.setAttribute('aria-label',t('list.delete_word_aria',{word:shownWord(w)}));
-      // [Bearbeiten+Suche] Bearbeiten-Knopf
-      const editButton=document.createElement('button');
-      editButton.type='button';
-      editButton.className='edit-one';
-      editButton.textContent='✎';
-      editButton.title=t('list.edit_word');
-      editButton.setAttribute('aria-label',t('list.edit_word_aria',{word:shownWord(w)}));
-      editButton.addEventListener('click',()=>{editingWord=w._ref;$('listStatus').textContent='';renderList();});
-      deleteTd.appendChild(editButton);
       deleteButton.addEventListener('click',()=>{
         if(!confirm(t('list.confirm_delete_word'))) return;
-        if(w._ref===editingWord)editingWord=null;
         words.splice(w._i,1);
         practiceWord=null;
         testWord=null;
@@ -1302,67 +1179,6 @@ th {
       $('wordRows').appendChild(tr);
     }
   }
-  // [Bearbeiten+Suche] ---------------------------------------------------
-  function searchKey(v){
-    return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
-  }
-  function renderEditRow(w){
-    const tr=document.createElement('tr');
-    tr.className='editing';
-    const actionTd=document.createElement('td');
-    actionTd.className='delete-cell';
-    const saveButton=document.createElement('button');
-    saveButton.type='button';saveButton.className='save-one';saveButton.textContent='✔';
-    saveButton.title=t('list.edit_save');saveButton.setAttribute('aria-label',t('list.edit_save'));
-    const cancelButton=document.createElement('button');
-    cancelButton.type='button';cancelButton.className='cancel-one';cancelButton.textContent='✕';
-    cancelButton.title=t('list.edit_cancel');cancelButton.setAttribute('aria-label',t('list.edit_cancel'));
-    actionTd.append(saveButton,cancelButton);
-    tr.appendChild(actionTd);
-    // Felder in der angezeigten Reihenfolge (beachtet die gespiegelte Richtung)
-    const labels=[t('language.foreign'),t('language.native'),t('vocabulary.hint')];
-    if(settings.mirrorDirection){labels[0]=t('language.native');labels[1]=t('language.foreign');}
-    const inputs=[shownWord(w),shownAnswer(w),w.hint].map((value,i)=>{
-      const td=document.createElement('td');
-      const input=document.createElement('input');
-      input.type='text';input.className='edit-input';input.value=value??'';
-      input.setAttribute('aria-label',labels[i]);
-      input.addEventListener('keydown',e=>{
-        if(e.key==='Enter'){e.preventDefault();commit();}
-        else if(e.key==='Escape'){e.preventDefault();cancel();}
-      });
-      td.appendChild(input);tr.appendChild(td);
-      return input;
-    });
-    [idx(w),new Date(ts(w)).toLocaleString('de-DE')].forEach((v,i)=>{
-      const td=document.createElement('td');
-      td.textContent=v??'';
-      if(i===1)td.className=ts(w)<=Date.now()?'due':'future';
-      tr.appendChild(td);
-    });
-    function cancel(){editingWord=null;renderList();}
-    function commit(){
-      const shownValue=inputs[0].value.trim(),answerValue=inputs[1].value.trim(),hintValue=inputs[2].value.trim();
-      if(!shownValue||!answerValue){$('listStatus').textContent=t('entry.error_required');(shownValue?inputs[1]:inputs[0]).focus();return;}
-      const target=w._ref;
-      // Nur Text ändern: Lernfortschritt (index/index2, timestamp/timestamp2, tested, created) bleibt erhalten.
-      if(settings.mirrorDirection){target.translation=shownValue;target.word=answerValue;}
-      else{target.word=shownValue;target.translation=answerValue;}
-      target.hint=hintValue;
-      editingWord=null;
-      save();
-      $('listStatus').textContent=t('list.edit_saved');
-    }
-    saveButton.addEventListener('click',commit);
-    cancelButton.addEventListener('click',cancel);
-    setTimeout(()=>{inputs[0].focus();inputs[0].select();},0);
-    return tr;
-  }
-  {
-    const searchField=$('listSearch');
-    if(searchField)searchField.addEventListener('input',()=>renderList());
-  }
-  // [/Bearbeiten+Suche] --------------------------------------------------
   function deleteDuplicateWords(){
     const groups=new Map();
     words.forEach((w,i)=>{
@@ -1420,49 +1236,6 @@ th {
     }
   }
   $('export').onclick=exportXlsx;
-  // [Tabellen-Import] Liefert die Zeilenindizes (relativ zum Blattbereich) aller
-  // Kopfzeilen von formatierten Excel-Tabellen auf dem ersten Blatt ({row,col} der linken oberen Ecke).
-  function tableHeaderRows(wb,sheet){
-    try{
-      const files=wb.files;
-      if(!files||!sheet||!sheet['!ref'])return [];
-      const read=p=>{
-        const e=files[p];
-        if(!e||e.content==null)return '';
-        return typeof e.content==='string'?e.content:new TextDecoder('utf-8').decode(e.content)
-      };
-      const resolve=(base,target)=>{
-        if(target.startsWith('/'))return target.slice(1);
-        const parts=base.split('/').slice(0,-1);
-        target.split('/').forEach(s=>{if(s==='..')parts.pop();else if(s&&s!=='.')parts.push(s)});
-        return parts.join('/')
-      };
-      const rels=(path,xml)=>{
-        const out={};
-        for(const m of xml.matchAll(/<Relationship\b[^>]*>/g)){
-          const id=(m[0].match(/\bId="([^"]+)"/)||[])[1],tg=(m[0].match(/\bTarget="([^"]+)"/)||[])[1];
-          if(id&&tg)out[id]=resolve(path,tg)
-        }
-        return out
-      };
-      const wbXml=read('xl/workbook.xml');
-      const first=(wbXml.match(/<(?:\w+:)?sheet\b[^>]*>/)||[])[0];
-      const rid=first&&(first.match(/\br:id="([^"]+)"/)||first.match(/:id="([^"]+)"/)||[])[1];
-      const sheetPath=rid&&rels('xl/workbook.xml',read('xl/_rels/workbook.xml.rels'))[rid];
-      if(!sheetPath)return [];
-      const relPath=sheetPath.replace(/([^/]+)$/,'_rels/$1.rels');
-      const start=XLSX.utils.decode_range(sheet['!ref']).s,result=[];
-      Object.values(rels(sheetPath,read(relPath))).filter(p=>/tables\/[^/]+\.xml$/i.test(p)).forEach(p=>{
-        const tag=(read(p).match(/<(?:\w+:)?table\b[^>]*>/)||[])[0];
-        if(!tag)return;
-        const ref=(tag.match(/\bref="([^"]+)"/)||[])[1],hrc=(tag.match(/\bheaderRowCount="(\d+)"/)||[])[1];
-        if(!ref||hrc==='0')return;
-        const range=XLSX.utils.decode_range(ref);
-        result.push({row:range.s.r-start.r,col:range.s.c-start.c})
-      });
-      return result.filter(t=>t.row>=0&&t.col>=0).sort((a,b)=>a.row-b.row||a.col-b.col)
-    }catch(e){return []}
-  }
   function headerKey(v){
     return String(v??'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'')
   }
@@ -1484,30 +1257,22 @@ th {
     try{
       if(!window.XLSX)throw new Error('XLSX_LIBRARY');
       let buf=await f.arrayBuffer(),wb=XLSX.read(buf,{
-        type:'array',cellDates:true,bookFiles:true
+        type:'array',cellDates:true
       }
       ),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{
         header:1,defval:'',raw:true
       }
       );
       if(!rows.length)throw new Error('EMPTY_FILE');
-      // [Tabellen-Import] Bei intelligenten Tabellen die definierte Kopfzeile nie als Vokabel importieren
-      const tableHeaders=tableHeaderRows(wb,sheet);
-      if(tableHeaders.length){
-        // Ab der Kopfzeile der obersten Tabelle und ab deren erster Spalte lesen;
-        // Kopfzeilen weiterer Tabellen darunter ebenfalls überspringen.
-        const top=tableHeaders[0],others=new Set(tableHeaders.slice(1).map(t=>t.row));
-        rows=rows.slice(top.row).filter((r,i)=>i===0||!others.has(i+top.row)).map(r=>r.slice(top.col))
-      }
       const headers=rows[0].map(headerKey);
       const findHeader=patterns=>headers.findIndex(h=>patterns.some(p=>h.includes(p)));
-      const wi=findHeader(['fremdsprache','japanisch','vokabel','word']),ti=findHeader(['muttersprache','deutsch','ubersetzung','translation']),hi=findHeader(['aussprache','romaji','hinweis','artikel']);
+      const wi=findHeader(['fremdsprache','japanisch','vokabel','word']),ti=findHeader(['muttersprache','deutsch','ubersetzung','translation']),hi=findHeader(['aussprache','romaji','hinweis']);
       const ii=findHeader(['losungsindexnormal','normalindex','losungsindex']);
       const si=findHeader(['zeitstempelnormal','normalzeitstempel','zeitstempel']);
       const i2=findHeader(['losungsindexgespiegelt','spiegelindex','index2']);
       const s2=findHeader(['zeitstempelgespiegelt','spiegelzeitstempel','timestamp2']);
       const testedI=findHeader(['getestet','tested']),createdI=findHeader(['erstellt','created']),extraI=findHeader(['zusatzdaten','extra']);
-      const hasHeaders=tableHeaders.length>0||wi>=0||ti>=0||hi>=0;
+      const hasHeaders=wi>=0||ti>=0||hi>=0;
       const col=(r,headerIndex,fallback)=>headerIndex>=0?r[headerIndex]:r[fallback];
       let dataRows=hasHeaders?rows.slice(1):rows;
       let imported=dataRows.filter(r=>String(col(r,wi,0)??'').trim()).map(r=>{
@@ -1605,7 +1370,7 @@ th {
   function startFieldRecognition(buttonId,inputId,languageSetting){
     const button=$(buttonId),input=$(inputId);
     if(!SpeechRecognitionAPI){
-      alert(t('speech.input_unsupported'));
+      alert('Diese Browser-Version unterstützt keine integrierte Spracheingabe. Bitte Chrome oder Edge verwenden oder die Spracheingabe des Betriebssystems starten.');
       return;
     }
     if(activeRecognition){try{activeRecognition.stop();}catch(e){} activeRecognition=null;}
@@ -1616,7 +1381,7 @@ th {
     recognition.interimResults=false;
     recognition.maxAlternatives=1;
     activeRecognition=recognition;
-    button.textContent=t('speech.recording');
+    button.textContent='⏹️ Aufnahme läuft …';
     button.setAttribute('aria-pressed','true');
     recognition.onresult=event=>{
       const transcript=event.results?.[0]?.[0]?.transcript||'';
@@ -1628,20 +1393,20 @@ th {
     };
     recognition.onerror=event=>{
       const messages={
-        'not-allowed':t('speech.error_not_allowed'),
-        'service-not-allowed':t('speech.error_service_not_allowed'),
-        'no-speech':t('speech.error_no_speech'),
-        'audio-capture':t('speech.error_audio_capture')
+        'not-allowed':'Mikrofonzugriff wurde nicht erlaubt.',
+        'service-not-allowed':'Der Spracherkennungsdienst ist nicht erlaubt.',
+        'no-speech':'Keine Sprache erkannt. Bitte erneut versuchen.',
+        'audio-capture':'Kein Mikrofon gefunden.'
       };
-      if(event.error!=='aborted') alert(messages[event.error]||t('speech.error_failed',{error:event.error}));
+      if(event.error!=='aborted') alert(messages[event.error]||('Spracherkennung fehlgeschlagen: '+event.error));
     };
     const reset=()=>{
       if(activeRecognition===recognition)activeRecognition=null;
-      button.textContent=t('speech.input_button');
+      button.textContent='🎙️ Spracheingabe';
       button.setAttribute('aria-pressed','false');
     };
     recognition.onend=reset;
-    try{recognition.start();}catch(error){reset();alert(t('speech.error_start',{details:error.message}));}
+    try{recognition.start();}catch(error){reset();alert('Die Spracheingabe konnte nicht gestartet werden: '+error.message);}
   }
   $('recognizeEntryWord').addEventListener('click',()=>startFieldRecognition('recognizeEntryWord','word','foreignLanguage'));
   $('recognizeEntryTranslation').addEventListener('click',()=>startFieldRecognition('recognizeEntryTranslation','translation','nativeLanguage'));
@@ -1662,51 +1427,6 @@ th {
   $('speakPracticeSolution').addEventListener('click',()=>speakTrainer($('practiceSolution').textContent,settings.mirrorDirection?(settings.foreignLanguage||'de'):(settings.nativeLanguage||'de')));
   $('speakTestWord').addEventListener('click',()=>speakTrainer($('testWord').textContent,settings.mirrorDirection?(settings.nativeLanguage||'de'):(settings.foreignLanguage||'de')));
   $('speakTestSolution').addEventListener('click',()=>speakTrainer($('testSolution').textContent,settings.mirrorDirection?(settings.foreignLanguage||'de'):(settings.nativeLanguage||'de')));
-  // BEGIN Datensicherung (Logik)
-  const BACKUP_FORMAT='vokabeltrainer-backup',BACKUP_VERSION=1;
-  function backupDateStamp(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+'-'+p(d.getMinutes());}
-  function downloadBackup(){
-    persistActiveCollection();
-    const now=new Date();
-    const payload={format:BACKUP_FORMAT,version:BACKUP_VERSION,created:now.toISOString(),collections:JSON.parse(JSON.stringify(collectionStore)),settings:JSON.parse(JSON.stringify(settings))};
-    const count=payload.collections.lists.reduce((n,l)=>n+(l.words||[]).length,0);
-    const blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vokabeltrainer-sicherung_'+backupDateStamp(now)+'.json';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-    $('backupStatus').textContent=t('backup.download_done',{lists:payload.collections.lists.length,count});
-  }
-  function readBackup(text){
-    let data;try{data=JSON.parse(text);}catch{throw new Error('BACKUP_INVALID');}
-    if(!data||data.format!==BACKUP_FORMAT||!data.collections||!Array.isArray(data.collections.lists))throw new Error('BACKUP_INVALID');
-    if(Number(data.version)>BACKUP_VERSION)throw new Error('BACKUP_TOO_NEW');
-    const lists=data.collections.lists.filter(x=>x&&typeof x.name==='string'&&x.name.trim()).map((x,i)=>({id:String(x.id||('list-'+i+'-'+Date.now())),name:x.name.trim(),words:Array.isArray(x.words)?x.words.map(normalize):[],foreignLanguage:x.foreignLanguage||null,nativeLanguage:x.nativeLanguage||null}));
-    if(!lists.length)throw new Error('BACKUP_EMPTY');
-    const selectedId=lists.some(x=>x.id===data.collections.selectedId)?data.collections.selectedId:lists[0].id;
-    return {store:{lists,selectedId},settings:(data.settings&&typeof data.settings==='object')?data.settings:null,created:data.created};
-  }
-  async function restoreBackup(e){
-    const f=e.target.files[0];e.target.value='';if(!f)return;
-    try{
-      const b=readBackup(await f.text());
-      const count=b.store.lists.reduce((n,l)=>n+l.words.length,0);
-      const when=b.created&&!isNaN(Date.parse(b.created))?new Date(b.created).toLocaleString():'?';
-      if(!confirm(t('backup.confirm_restore',{date:when,lists:b.store.lists.length,count})))return;
-      const active=b.store.lists.find(x=>x.id===b.store.selectedId);
-      const newSettings={...settings,...(b.settings||{})};
-      if(active&&active.foreignLanguage&&active.nativeLanguage){newSettings.foreignLanguage=active.foreignLanguage;newSettings.nativeLanguage=active.nativeLanguage;}
-      localStorage.setItem(COLLECTION_KEY,JSON.stringify(b.store));
-      localStorage.setItem(DATA_KEY,JSON.stringify(active?active.words:[]));
-      localStorage.setItem(SET_KEY,JSON.stringify(newSettings));
-      $('backupStatus').textContent=t('backup.restore_done');
-      setTimeout(()=>location.reload(),300);
-    }catch(err){
-      const key={BACKUP_INVALID:'backup.error_invalid',BACKUP_TOO_NEW:'backup.error_too_new',BACKUP_EMPTY:'backup.error_empty'}[err.message];
-      $('backupStatus').textContent=key?t(key):t('backup.error_generic',{details:err.message});
-    }
-  }
-  $('backupDownload').addEventListener('click',downloadBackup);
-  $('backupFile').addEventListener('change',restoreBackup);
-  // END Datensicherung (Logik)
   function init(){
     fillTrainerLanguageSelect('foreignLanguage','de');
     fillTrainerLanguageSelect('nativeLanguage','de');
@@ -1880,13 +1600,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Diese Vokabel wirklich löschen?",
     "list.delete_duplicates": "Duplikate löschen",
     "list.delete_word": "Vokabel löschen",
-    "list.edit_word": "Vokabel bearbeiten",
-    "list.edit_word_aria": "Vokabel bearbeiten: {word}",
-    "list.edit_save": "Änderung speichern",
-    "list.edit_cancel": "Abbrechen",
-    "list.edit_saved": "Vokabel gespeichert. Der Lernfortschritt bleibt erhalten.",
-    "list.search_placeholder": "Vokabeln suchen …",
-    "list.search_count": "{shown} von {total} Vokabeln",
     "list.delete_word_aria": "Vokabel löschen: {word}",
     "list.duplicates_deleted": "Duplikate gelöscht.",
     "list.duplicates_deleted_count": "{count} Duplikat(e) gelöscht.",
@@ -1923,29 +1636,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Gesamten Lernfortschritt zurücksetzen",
     "settings.reverse_direction": "Lernrichtung spiegeln (Muttersprache → Fremdsprache)",
     "settings.words_deleted": "Alle Vokabeln gelöscht.",
-    "backup.heading": "Datensicherung",
-    "backup.help": "Sichert alle Listen mit Lernfortschritt und Einstellungen in eine Datei. Mit der Wiederherstellung wird der Stand aus der Datei vollständig zurückgeholt.",
-    "backup.download": "Sicherung aller Listen herunterladen",
-    "backup.restore": "Sicherung wiederherstellen",
-    "backup.download_done": "Sicherung erstellt: {lists} Listen, {count} Vokabeln.",
-    "backup.confirm_restore": "Sicherung vom {date} wiederherstellen ({lists} Listen, {count} Vokabeln)?\n\nAlle aktuellen Listen und der Lernfortschritt in diesem Browser werden dabei ersetzt. Tipp: Vorher eine aktuelle Sicherung herunterladen.",
-    "backup.restore_done": "Sicherung wiederhergestellt. Die App wird neu geladen …",
-    "backup.error_invalid": "Diese Datei ist keine gültige Vokabeltrainer-Sicherung.",
-    "backup.error_too_new": "Diese Sicherung stammt aus einer neueren Version der App.",
-    "backup.error_empty": "Die Sicherung enthält keine Listen.",
-    "backup.error_generic": "Wiederherstellung fehlgeschlagen: {details}",
     "speech.error_unsupported": "Sprachausgabe wird nicht unterstützt.",
-    "speech.input_button": "🎙️ Spracheingabe",
-    "speech.input_foreign_title": "Spracheingabe in der Fremdsprache",
-    "speech.input_native_title": "Spracheingabe in der Muttersprache",
-    "speech.recording": "⏹️ Aufnahme läuft …",
-    "speech.input_unsupported": "Diese Browser-Version unterstützt keine integrierte Spracheingabe. Bitte Chrome oder Edge verwenden oder die Spracheingabe des Betriebssystems starten.",
-    "speech.error_not_allowed": "Mikrofonzugriff wurde nicht erlaubt.",
-    "speech.error_service_not_allowed": "Der Spracherkennungsdienst ist nicht erlaubt.",
-    "speech.error_no_speech": "Keine Sprache erkannt. Bitte erneut versuchen.",
-    "speech.error_audio_capture": "Kein Mikrofon gefunden.",
-    "speech.error_failed": "Spracherkennung fehlgeschlagen: {error}",
-    "speech.error_start": "Die Spracheingabe konnte nicht gestartet werden: {details}",
     "storage.error_save": "Speichern fehlgeschlagen",
     "tab.entry": "Eintragen",
     "tab.list": "Liste",
@@ -2047,13 +1738,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Really delete this vocabulary item?",
     "list.delete_duplicates": "Delete duplicates",
     "list.delete_word": "Delete vocabulary",
-    "list.edit_word": "Edit vocabulary",
-    "list.edit_word_aria": "Edit vocabulary: {word}",
-    "list.edit_save": "Save changes",
-    "list.edit_cancel": "Cancel",
-    "list.edit_saved": "Vocabulary saved. Learning progress is kept.",
-    "list.search_placeholder": "Search vocabulary …",
-    "list.search_count": "{shown} of {total} words",
     "list.delete_word_aria": "Delete vocabulary: {word}",
     "list.duplicates_deleted": "Duplicates deleted.",
     "list.duplicates_deleted_count": "{count} duplicate(s) deleted.",
@@ -2090,29 +1774,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Reset all learning progress",
     "settings.reverse_direction": "Reverse learning direction (native → foreign language)",
     "settings.words_deleted": "All vocabulary deleted.",
-    "backup.heading": "Backup",
-    "backup.help": "Saves all lists with learning progress and settings to one file. Restoring brings back the complete state from that file.",
-    "backup.download": "Download backup of all lists",
-    "backup.restore": "Restore backup",
-    "backup.download_done": "Backup created: {lists} lists, {count} words.",
-    "backup.confirm_restore": "Restore backup from {date} ({lists} lists, {count} words)?\n\nAll current lists and learning progress in this browser will be replaced. Tip: download a current backup first.",
-    "backup.restore_done": "Backup restored. Reloading the app …",
-    "backup.error_invalid": "This file is not a valid vocabulary trainer backup.",
-    "backup.error_too_new": "This backup was made by a newer version of the app.",
-    "backup.error_empty": "The backup contains no lists.",
-    "backup.error_generic": "Restore failed: {details}",
     "speech.error_unsupported": "Speech output is not supported.",
-    "speech.input_button": "🎙️ Voice input",
-    "speech.input_foreign_title": "Voice input in the foreign language",
-    "speech.input_native_title": "Voice input in the native language",
-    "speech.recording": "⏹️ Recording …",
-    "speech.input_unsupported": "This browser version does not support built-in voice input. Please use Chrome or Edge, or start your operating system's voice input.",
-    "speech.error_not_allowed": "Microphone access was not allowed.",
-    "speech.error_service_not_allowed": "The speech recognition service is not allowed.",
-    "speech.error_no_speech": "No speech detected. Please try again.",
-    "speech.error_audio_capture": "No microphone found.",
-    "speech.error_failed": "Speech recognition failed: {error}",
-    "speech.error_start": "Voice input could not be started: {details}",
     "storage.error_save": "Saving failed",
     "tab.entry": "Add",
     "tab.list": "List",
@@ -2214,13 +1876,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "¿Eliminar esta palabra?",
     "list.delete_duplicates": "Eliminar duplicados",
     "list.delete_word": "Eliminar palabra",
-    "list.edit_word": "Editar palabra",
-    "list.edit_word_aria": "Editar palabra: {word}",
-    "list.edit_save": "Guardar cambio",
-    "list.edit_cancel": "Cancelar",
-    "list.edit_saved": "Palabra guardada. El progreso de aprendizaje se conserva.",
-    "list.search_placeholder": "Buscar vocabulario …",
-    "list.search_count": "{shown} de {total} palabras",
     "list.delete_word_aria": "Eliminar vocabulario: {word}",
     "list.duplicates_deleted": "Duplicados eliminados.",
     "list.duplicates_deleted_count": "Se eliminaron {count} duplicado(s).",
@@ -2257,29 +1912,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Restablecer todo el progreso",
     "settings.reverse_direction": "Invertir dirección (lengua materna → extranjera)",
     "settings.words_deleted": "Todo el vocabulario eliminado.",
-    "backup.heading": "Copia de seguridad",
-    "backup.help": "Guarda todas las listas con el progreso y la configuración en un archivo. Al restaurar se recupera el estado completo de ese archivo.",
-    "backup.download": "Descargar copia de todas las listas",
-    "backup.restore": "Restaurar copia",
-    "backup.download_done": "Copia creada: {lists} listas, {count} vocablos.",
-    "backup.confirm_restore": "¿Restaurar la copia del {date} ({lists} listas, {count} vocablos)?\n\nSe reemplazarán todas las listas y el progreso actuales de este navegador. Consejo: descarga antes una copia actual.",
-    "backup.restore_done": "Copia restaurada. Recargando la app …",
-    "backup.error_invalid": "Este archivo no es una copia válida del entrenador de vocabulario.",
-    "backup.error_too_new": "Esta copia procede de una versión más reciente de la app.",
-    "backup.error_empty": "La copia no contiene listas.",
-    "backup.error_generic": "Error al restaurar: {details}",
     "speech.error_unsupported": "La voz no es compatible.",
-    "speech.input_button": "🎙️ Entrada de voz",
-    "speech.input_foreign_title": "Entrada de voz en el idioma extranjero",
-    "speech.input_native_title": "Entrada de voz en el idioma nativo",
-    "speech.recording": "⏹️ Grabando …",
-    "speech.input_unsupported": "Esta versión del navegador no admite entrada de voz integrada. Usa Chrome o Edge, o inicia la entrada de voz del sistema operativo.",
-    "speech.error_not_allowed": "No se permitió el acceso al micrófono.",
-    "speech.error_service_not_allowed": "El servicio de reconocimiento de voz no está permitido.",
-    "speech.error_no_speech": "No se detectó voz. Inténtalo de nuevo.",
-    "speech.error_audio_capture": "No se encontró ningún micrófono.",
-    "speech.error_failed": "Error en el reconocimiento de voz: {error}",
-    "speech.error_start": "No se pudo iniciar la entrada de voz: {details}",
     "storage.error_save": "Error al guardar",
     "tab.entry": "Añadir",
     "tab.list": "Lista",
@@ -2381,13 +2014,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Действительно удалить это слово?",
     "list.delete_duplicates": "Удалить дубликаты",
     "list.delete_word": "Удалить слово",
-    "list.edit_word": "Редактировать слово",
-    "list.edit_word_aria": "Редактировать слово: {word}",
-    "list.edit_save": "Сохранить изменение",
-    "list.edit_cancel": "Отмена",
-    "list.edit_saved": "Слово сохранено. Прогресс обучения сохранён.",
-    "list.search_placeholder": "Поиск слов …",
-    "list.search_count": "{shown} из {total} слов",
     "list.delete_word_aria": "Удалить слово: {word}",
     "list.duplicates_deleted": "Дубликаты удалены.",
     "list.duplicates_deleted_count": "Удалено дубликатов: {count}.",
@@ -2424,29 +2050,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Сбросить весь прогресс",
     "settings.reverse_direction": "Обратное направление (родной → иностранный)",
     "settings.words_deleted": "Все слова удалены.",
-    "backup.heading": "Резервная копия",
-    "backup.help": "Сохраняет все списки с прогрессом и настройками в один файл. При восстановлении возвращается полное состояние из этого файла.",
-    "backup.download": "Скачать копию всех списков",
-    "backup.restore": "Восстановить из копии",
-    "backup.download_done": "Копия создана: списков {lists}, слов {count}.",
-    "backup.confirm_restore": "Восстановить копию от {date} (списков {lists}, слов {count})?\n\nВсе текущие списки и прогресс в этом браузере будут заменены. Совет: сначала скачайте актуальную копию.",
-    "backup.restore_done": "Копия восстановлена. Приложение перезагружается …",
-    "backup.error_invalid": "Этот файл не является резервной копией тренажёра.",
-    "backup.error_too_new": "Эта копия создана более новой версией приложения.",
-    "backup.error_empty": "В копии нет списков.",
-    "backup.error_generic": "Ошибка восстановления: {details}",
     "speech.error_unsupported": "Синтез речи не поддерживается.",
-    "speech.input_button": "🎙️ Голосовой ввод",
-    "speech.input_foreign_title": "Голосовой ввод на иностранном языке",
-    "speech.input_native_title": "Голосовой ввод на родном языке",
-    "speech.recording": "⏹️ Идёт запись …",
-    "speech.input_unsupported": "Эта версия браузера не поддерживает встроенный голосовой ввод. Используйте Chrome или Edge либо голосовой ввод операционной системы.",
-    "speech.error_not_allowed": "Доступ к микрофону не разрешён.",
-    "speech.error_service_not_allowed": "Служба распознавания речи не разрешена.",
-    "speech.error_no_speech": "Речь не распознана. Попробуйте ещё раз.",
-    "speech.error_audio_capture": "Микрофон не найден.",
-    "speech.error_failed": "Ошибка распознавания речи: {error}",
-    "speech.error_start": "Не удалось запустить голосовой ввод: {details}",
     "storage.error_save": "Не удалось сохранить",
     "tab.entry": "Добавить",
     "tab.list": "Список",
@@ -2548,13 +2152,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "确定删除此词汇吗？",
     "list.delete_duplicates": "删除重复项",
     "list.delete_word": "删除词汇",
-    "list.edit_word": "编辑词汇",
-    "list.edit_word_aria": "编辑词汇：{word}",
-    "list.edit_save": "保存更改",
-    "list.edit_cancel": "取消",
-    "list.edit_saved": "词汇已保存。学习进度保持不变。",
-    "list.search_placeholder": "搜索词汇 …",
-    "list.search_count": "{shown} / {total} 个词汇",
     "list.delete_word_aria": "删除词汇：{word}",
     "list.duplicates_deleted": "重复项已删除。",
     "list.duplicates_deleted_count": "已删除 {count} 个重复项。",
@@ -2591,29 +2188,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "重置全部学习进度",
     "settings.reverse_direction": "反转学习方向（母语 → 外语）",
     "settings.words_deleted": "所有词汇已删除。",
-    "backup.heading": "数据备份",
-    "backup.help": "将所有列表连同学习进度和设置保存到一个文件中。恢复时会完整还原该文件中的状态。",
-    "backup.download": "下载所有列表的备份",
-    "backup.restore": "恢复备份",
-    "backup.download_done": "备份已创建：{lists} 个列表，{count} 个词汇。",
-    "backup.confirm_restore": "恢复 {date} 的备份（{lists} 个列表，{count} 个词汇）？\n\n此浏览器中当前所有列表和学习进度都将被替换。提示：请先下载一份当前备份。",
-    "backup.restore_done": "备份已恢复，正在重新加载…",
-    "backup.error_invalid": "此文件不是有效的词汇训练器备份。",
-    "backup.error_too_new": "此备份来自更新版本的应用。",
-    "backup.error_empty": "备份中没有列表。",
-    "backup.error_generic": "恢复失败：{details}",
     "speech.error_unsupported": "不支持语音输出。",
-    "speech.input_button": "🎙️ 语音输入",
-    "speech.input_foreign_title": "用外语进行语音输入",
-    "speech.input_native_title": "用母语进行语音输入",
-    "speech.recording": "⏹️ 正在录音 …",
-    "speech.input_unsupported": "此浏览器版本不支持内置语音输入。请使用 Chrome 或 Edge，或启动操作系统的语音输入。",
-    "speech.error_not_allowed": "未允许访问麦克风。",
-    "speech.error_service_not_allowed": "不允许使用语音识别服务。",
-    "speech.error_no_speech": "未检测到语音。请重试。",
-    "speech.error_audio_capture": "未找到麦克风。",
-    "speech.error_failed": "语音识别失败：{error}",
-    "speech.error_start": "无法启动语音输入：{details}",
     "storage.error_save": "保存失败",
     "tab.entry": "添加",
     "tab.list": "列表",
@@ -2715,13 +2290,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "この単語を本当に削除しますか？",
     "list.delete_duplicates": "重複を削除",
     "list.delete_word": "単語を削除",
-    "list.edit_word": "単語を編集",
-    "list.edit_word_aria": "単語を編集：{word}",
-    "list.edit_save": "変更を保存",
-    "list.edit_cancel": "キャンセル",
-    "list.edit_saved": "単語を保存しました。学習の進捗は保持されます。",
-    "list.search_placeholder": "単語を検索 …",
-    "list.search_count": "{total} 語中 {shown} 語",
     "list.delete_word_aria": "単語を削除：{word}",
     "list.duplicates_deleted": "重複を削除しました。",
     "list.duplicates_deleted_count": "重複を {count} 件削除しました。",
@@ -2758,29 +2326,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "すべての学習進捗をリセット",
     "settings.reverse_direction": "学習方向を反転（母語 → 外国語）",
     "settings.words_deleted": "すべての単語を削除しました。",
-    "backup.heading": "データのバックアップ",
-    "backup.help": "すべてのリストを学習進捗と設定ごと1つのファイルに保存します。復元するとファイルの状態がすべて戻ります。",
-    "backup.download": "すべてのリストのバックアップをダウンロード",
-    "backup.restore": "バックアップから復元",
-    "backup.download_done": "バックアップを作成しました：{lists} リスト、{count} 語。",
-    "backup.confirm_restore": "{date} のバックアップを復元しますか（{lists} リスト、{count} 語）？\n\nこのブラウザーの現在のリストと学習進捗はすべて置き換えられます。先に現在のバックアップを保存することをおすすめします。",
-    "backup.restore_done": "復元しました。アプリを再読み込みしています…",
-    "backup.error_invalid": "このファイルは有効なバックアップではありません。",
-    "backup.error_too_new": "このバックアップは新しいバージョンのアプリで作成されています。",
-    "backup.error_empty": "バックアップにリストがありません。",
-    "backup.error_generic": "復元に失敗しました：{details}",
     "speech.error_unsupported": "音声読み上げに対応していません。",
-    "speech.input_button": "🎙️ 音声入力",
-    "speech.input_foreign_title": "外国語で音声入力",
-    "speech.input_native_title": "母語で音声入力",
-    "speech.recording": "⏹️ 録音中 …",
-    "speech.input_unsupported": "このブラウザーのバージョンは音声入力に対応していません。Chrome または Edge を使用するか、OS の音声入力を使用してください。",
-    "speech.error_not_allowed": "マイクへのアクセスが許可されていません。",
-    "speech.error_service_not_allowed": "音声認識サービスが許可されていません。",
-    "speech.error_no_speech": "音声が検出されませんでした。もう一度お試しください。",
-    "speech.error_audio_capture": "マイクが見つかりません。",
-    "speech.error_failed": "音声認識に失敗しました：{error}",
-    "speech.error_start": "音声入力を開始できませんでした：{details}",
     "storage.error_save": "保存に失敗しました",
     "tab.entry": "登録",
     "tab.list": "リスト",
@@ -2882,13 +2428,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Supprimer vraiment ce vocabulaire ?",
     "list.delete_duplicates": "Supprimer les doublons",
     "list.delete_word": "Supprimer le vocabulaire",
-    "list.edit_word": "Modifier le mot",
-    "list.edit_word_aria": "Modifier le mot : {word}",
-    "list.edit_save": "Enregistrer la modification",
-    "list.edit_cancel": "Annuler",
-    "list.edit_saved": "Mot enregistré. La progression est conservée.",
-    "list.search_placeholder": "Rechercher du vocabulaire …",
-    "list.search_count": "{shown} sur {total} mots",
     "list.delete_word_aria": "Supprimer le vocabulaire : {word}",
     "list.duplicates_deleted": "Doublons supprimés.",
     "list.duplicates_deleted_count": "{count} doublon(s) supprimé(s).",
@@ -2925,29 +2464,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Réinitialiser toute la progression",
     "settings.reverse_direction": "Inverser le sens (langue maternelle → étrangère)",
     "settings.words_deleted": "Tout le vocabulaire a été supprimé.",
-    "backup.heading": "Sauvegarde",
-    "backup.help": "Enregistre toutes les listes avec la progression et les réglages dans un fichier. La restauration rétablit l’état complet de ce fichier.",
-    "backup.download": "Télécharger la sauvegarde de toutes les listes",
-    "backup.restore": "Restaurer une sauvegarde",
-    "backup.download_done": "Sauvegarde créée : {lists} listes, {count} mots.",
-    "backup.confirm_restore": "Restaurer la sauvegarde du {date} ({lists} listes, {count} mots) ?\n\nToutes les listes et la progression actuelles de ce navigateur seront remplacées. Conseil : téléchargez d’abord une sauvegarde actuelle.",
-    "backup.restore_done": "Sauvegarde restaurée. Rechargement de l’app …",
-    "backup.error_invalid": "Ce fichier n’est pas une sauvegarde valide.",
-    "backup.error_too_new": "Cette sauvegarde provient d’une version plus récente de l’app.",
-    "backup.error_empty": "La sauvegarde ne contient aucune liste.",
-    "backup.error_generic": "Échec de la restauration : {details}",
     "speech.error_unsupported": "La synthèse vocale n’est pas prise en charge.",
-    "speech.input_button": "🎙️ Saisie vocale",
-    "speech.input_foreign_title": "Saisie vocale dans la langue étrangère",
-    "speech.input_native_title": "Saisie vocale dans la langue maternelle",
-    "speech.recording": "⏹️ Enregistrement …",
-    "speech.input_unsupported": "Cette version du navigateur ne prend pas en charge la saisie vocale intégrée. Utilisez Chrome ou Edge, ou lancez la saisie vocale du système.",
-    "speech.error_not_allowed": "L’accès au micro n’a pas été autorisé.",
-    "speech.error_service_not_allowed": "Le service de reconnaissance vocale n’est pas autorisé.",
-    "speech.error_no_speech": "Aucune parole détectée. Veuillez réessayer.",
-    "speech.error_audio_capture": "Aucun micro trouvé.",
-    "speech.error_failed": "Échec de la reconnaissance vocale : {error}",
-    "speech.error_start": "Impossible de démarrer la saisie vocale : {details}",
     "storage.error_save": "Échec de l’enregistrement",
     "tab.entry": "Ajouter",
     "tab.list": "Liste",
@@ -3049,13 +2566,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Eliminare davvero questo vocabolo?",
     "list.delete_duplicates": "Elimina duplicati",
     "list.delete_word": "Elimina vocabolo",
-    "list.edit_word": "Modifica vocabolo",
-    "list.edit_word_aria": "Modifica vocabolo: {word}",
-    "list.edit_save": "Salva modifica",
-    "list.edit_cancel": "Annulla",
-    "list.edit_saved": "Vocabolo salvato. I progressi vengono mantenuti.",
-    "list.search_placeholder": "Cerca vocaboli …",
-    "list.search_count": "{shown} di {total} vocaboli",
     "list.delete_word_aria": "Elimina vocabolo: {word}",
     "list.duplicates_deleted": "Duplicati eliminati.",
     "list.duplicates_deleted_count": "Eliminati {count} duplicato/i.",
@@ -3092,29 +2602,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Azzera tutti i progressi",
     "settings.reverse_direction": "Inverti direzione (madrelingua → straniera)",
     "settings.words_deleted": "Tutti i vocaboli eliminati.",
-    "backup.heading": "Backup",
-    "backup.help": "Salva tutte le liste con progressi e impostazioni in un unico file. Il ripristino riporta lo stato completo di quel file.",
-    "backup.download": "Scarica backup di tutte le liste",
-    "backup.restore": "Ripristina backup",
-    "backup.download_done": "Backup creato: {lists} liste, {count} vocaboli.",
-    "backup.confirm_restore": "Ripristinare il backup del {date} ({lists} liste, {count} vocaboli)?\n\nTutte le liste e i progressi attuali in questo browser verranno sostituiti. Consiglio: scarica prima un backup aggiornato.",
-    "backup.restore_done": "Backup ripristinato. Ricaricamento dell’app …",
-    "backup.error_invalid": "Questo file non è un backup valido.",
-    "backup.error_too_new": "Questo backup proviene da una versione più recente dell’app.",
-    "backup.error_empty": "Il backup non contiene liste.",
-    "backup.error_generic": "Ripristino non riuscito: {details}",
     "speech.error_unsupported": "La sintesi vocale non è supportata.",
-    "speech.input_button": "🎙️ Input vocale",
-    "speech.input_foreign_title": "Input vocale nella lingua straniera",
-    "speech.input_native_title": "Input vocale nella lingua madre",
-    "speech.recording": "⏹️ Registrazione …",
-    "speech.input_unsupported": "Questa versione del browser non supporta l’input vocale integrato. Usa Chrome o Edge oppure avvia l’input vocale del sistema operativo.",
-    "speech.error_not_allowed": "Accesso al microfono non consentito.",
-    "speech.error_service_not_allowed": "Il servizio di riconoscimento vocale non è consentito.",
-    "speech.error_no_speech": "Nessun parlato rilevato. Riprova.",
-    "speech.error_audio_capture": "Nessun microfono trovato.",
-    "speech.error_failed": "Riconoscimento vocale non riuscito: {error}",
-    "speech.error_start": "Impossibile avviare l’input vocale: {details}",
     "storage.error_save": "Salvataggio non riuscito",
     "tab.entry": "Inserisci",
     "tab.list": "Elenco",
@@ -3216,13 +2704,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Справді видалити це слово?",
     "list.delete_duplicates": "Видалити дублікати",
     "list.delete_word": "Видалити слово",
-    "list.edit_word": "Редагувати слово",
-    "list.edit_word_aria": "Редагувати слово: {word}",
-    "list.edit_save": "Зберегти зміну",
-    "list.edit_cancel": "Скасувати",
-    "list.edit_saved": "Слово збережено. Прогрес навчання збережено.",
-    "list.search_placeholder": "Пошук слів …",
-    "list.search_count": "{shown} з {total} слів",
     "list.delete_word_aria": "Видалити слово: {word}",
     "list.duplicates_deleted": "Дублікати видалено.",
     "list.duplicates_deleted_count": "Видалено дублікатів: {count}.",
@@ -3259,29 +2740,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Скинути весь прогрес",
     "settings.reverse_direction": "Змінити напрямок (рідна → іноземна)",
     "settings.words_deleted": "Усі слова видалено.",
-    "backup.heading": "Резервна копія",
-    "backup.help": "Зберігає всі списки з прогресом і налаштуваннями в один файл. Відновлення повертає повний стан із цього файлу.",
-    "backup.download": "Завантажити копію всіх списків",
-    "backup.restore": "Відновити з копії",
-    "backup.download_done": "Копію створено: списків {lists}, слів {count}.",
-    "backup.confirm_restore": "Відновити копію від {date} (списків {lists}, слів {count})?\n\nУсі поточні списки та прогрес у цьому браузері буде замінено. Порада: спершу завантажте актуальну копію.",
-    "backup.restore_done": "Копію відновлено. Застосунок перезавантажується …",
-    "backup.error_invalid": "Цей файл не є дійсною резервною копією.",
-    "backup.error_too_new": "Цю копію створено новішою версією застосунку.",
-    "backup.error_empty": "У копії немає списків.",
-    "backup.error_generic": "Помилка відновлення: {details}",
     "speech.error_unsupported": "Мовлення не підтримується.",
-    "speech.input_button": "🎙️ Голосове введення",
-    "speech.input_foreign_title": "Голосове введення іноземною мовою",
-    "speech.input_native_title": "Голосове введення рідною мовою",
-    "speech.recording": "⏹️ Триває запис …",
-    "speech.input_unsupported": "Ця версія браузера не підтримує вбудоване голосове введення. Використовуйте Chrome або Edge чи голосове введення операційної системи.",
-    "speech.error_not_allowed": "Доступ до мікрофона не дозволено.",
-    "speech.error_service_not_allowed": "Службу розпізнавання мовлення не дозволено.",
-    "speech.error_no_speech": "Мовлення не розпізнано. Спробуйте ще раз.",
-    "speech.error_audio_capture": "Мікрофон не знайдено.",
-    "speech.error_failed": "Помилка розпізнавання мовлення: {error}",
-    "speech.error_start": "Не вдалося запустити голосове введення: {details}",
     "storage.error_save": "Не вдалося зберегти",
     "tab.entry": "Додати",
     "tab.list": "Список",
@@ -3383,13 +2842,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "هل تريد حذف هذه المفردة؟",
     "list.delete_duplicates": "حذف التكرارات",
     "list.delete_word": "حذف المفردة",
-    "list.edit_word": "تعديل المفردة",
-    "list.edit_word_aria": "تعديل المفردة: {word}",
-    "list.edit_save": "حفظ التغيير",
-    "list.edit_cancel": "إلغاء",
-    "list.edit_saved": "تم حفظ المفردة. يبقى تقدم التعلم محفوظًا.",
-    "list.search_placeholder": "البحث في المفردات …",
-    "list.search_count": "{shown} من {total} مفردة",
     "list.delete_word_aria": "حذف المفردة: {word}",
     "list.duplicates_deleted": "تم حذف التكرارات.",
     "list.duplicates_deleted_count": "تم حذف {count} من التكرارات.",
@@ -3426,29 +2878,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "إعادة ضبط كل التقدم",
     "settings.reverse_direction": "عكس اتجاه التعلم (اللغة الأم ← الأجنبية)",
     "settings.words_deleted": "تم حذف جميع المفردات.",
-    "backup.heading": "النسخ الاحتياطي",
-    "backup.help": "يحفظ جميع القوائم مع تقدم التعلم والإعدادات في ملف واحد. الاستعادة تعيد الحالة الكاملة من هذا الملف.",
-    "backup.download": "تنزيل نسخة احتياطية لجميع القوائم",
-    "backup.restore": "استعادة نسخة احتياطية",
-    "backup.download_done": "تم إنشاء النسخة: {lists} قوائم، {count} مفردة.",
-    "backup.confirm_restore": "استعادة النسخة من {date} ({lists} قوائم، {count} مفردة)؟\n\nسيتم استبدال جميع القوائم وتقدم التعلم الحالي في هذا المتصفح. نصيحة: نزّل نسخة حالية أولاً.",
-    "backup.restore_done": "تمت الاستعادة. جارٍ إعادة تحميل التطبيق …",
-    "backup.error_invalid": "هذا الملف ليس نسخة احتياطية صالحة.",
-    "backup.error_too_new": "هذه النسخة من إصدار أحدث من التطبيق.",
-    "backup.error_empty": "لا تحتوي النسخة على قوائم.",
-    "backup.error_generic": "فشلت الاستعادة: {details}",
     "speech.error_unsupported": "الإخراج الصوتي غير مدعوم.",
-    "speech.input_button": "🎙️ الإدخال الصوتي",
-    "speech.input_foreign_title": "الإدخال الصوتي باللغة الأجنبية",
-    "speech.input_native_title": "الإدخال الصوتي باللغة الأم",
-    "speech.recording": "⏹️ جارٍ التسجيل …",
-    "speech.input_unsupported": "لا يدعم هذا الإصدار من المتصفح الإدخال الصوتي المدمج. يُرجى استخدام Chrome أو Edge أو تشغيل الإدخال الصوتي في نظام التشغيل.",
-    "speech.error_not_allowed": "لم يُسمح بالوصول إلى الميكروفون.",
-    "speech.error_service_not_allowed": "خدمة التعرف على الكلام غير مسموح بها.",
-    "speech.error_no_speech": "لم يتم التعرف على أي كلام. يُرجى المحاولة مرة أخرى.",
-    "speech.error_audio_capture": "لم يتم العثور على ميكروفون.",
-    "speech.error_failed": "فشل التعرف على الكلام: {error}",
-    "speech.error_start": "تعذّر بدء الإدخال الصوتي: {details}",
     "storage.error_save": "تعذر الحفظ",
     "tab.entry": "إضافة",
     "tab.list": "القائمة",
@@ -3550,13 +2980,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Bu kelime gerçekten silinsin mi?",
     "list.delete_duplicates": "Yinelenenleri sil",
     "list.delete_word": "Kelimeyi sil",
-    "list.edit_word": "Kelimeyi düzenle",
-    "list.edit_word_aria": "Kelimeyi düzenle: {word}",
-    "list.edit_save": "Değişikliği kaydet",
-    "list.edit_cancel": "İptal",
-    "list.edit_saved": "Kelime kaydedildi. Öğrenme ilerlemesi korunur.",
-    "list.search_placeholder": "Kelime ara …",
-    "list.search_count": "{total} kelimeden {shown}",
     "list.delete_word_aria": "Kelimeyi sil: {word}",
     "list.duplicates_deleted": "Yinelenenler silindi.",
     "list.duplicates_deleted_count": "{count} yinelenen kelime silindi.",
@@ -3593,29 +3016,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Tüm öğrenme ilerlemesini sıfırla",
     "settings.reverse_direction": "Öğrenme yönünü tersine çevir (ana dil → yabancı dil)",
     "settings.words_deleted": "Tüm kelimeler silindi.",
-    "backup.heading": "Yedekleme",
-    "backup.help": "Tüm listeleri öğrenme ilerlemesi ve ayarlarla birlikte tek bir dosyaya kaydeder. Geri yükleme, dosyadaki durumu tamamen geri getirir.",
-    "backup.download": "Tüm listelerin yedeğini indir",
-    "backup.restore": "Yedeği geri yükle",
-    "backup.download_done": "Yedek oluşturuldu: {lists} liste, {count} kelime.",
-    "backup.confirm_restore": "{date} tarihli yedek geri yüklensin mi ({lists} liste, {count} kelime)?\n\nBu tarayıcıdaki tüm mevcut listeler ve ilerleme değiştirilecek. İpucu: önce güncel bir yedek indirin.",
-    "backup.restore_done": "Yedek geri yüklendi. Uygulama yeniden yükleniyor …",
-    "backup.error_invalid": "Bu dosya geçerli bir yedek değil.",
-    "backup.error_too_new": "Bu yedek uygulamanın daha yeni bir sürümünden.",
-    "backup.error_empty": "Yedekte liste yok.",
-    "backup.error_generic": "Geri yükleme başarısız: {details}",
     "speech.error_unsupported": "Sesli okuma desteklenmiyor.",
-    "speech.input_button": "🎙️ Sesli giriş",
-    "speech.input_foreign_title": "Yabancı dilde sesli giriş",
-    "speech.input_native_title": "Ana dilde sesli giriş",
-    "speech.recording": "⏹️ Kaydediliyor …",
-    "speech.input_unsupported": "Bu tarayıcı sürümü yerleşik sesli girişi desteklemiyor. Lütfen Chrome veya Edge kullanın ya da işletim sisteminin sesli girişini başlatın.",
-    "speech.error_not_allowed": "Mikrofon erişimine izin verilmedi.",
-    "speech.error_service_not_allowed": "Konuşma tanıma hizmetine izin verilmiyor.",
-    "speech.error_no_speech": "Konuşma algılanmadı. Lütfen tekrar deneyin.",
-    "speech.error_audio_capture": "Mikrofon bulunamadı.",
-    "speech.error_failed": "Konuşma tanıma başarısız oldu: {error}",
-    "speech.error_start": "Sesli giriş başlatılamadı: {details}",
     "storage.error_save": "Kaydedilemedi",
     "tab.entry": "Ekle",
     "tab.list": "Liste",
@@ -3717,13 +3118,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Czy na pewno usunąć to słówko?",
     "list.delete_duplicates": "Usuń duplikaty",
     "list.delete_word": "Usuń słówko",
-    "list.edit_word": "Edytuj słówko",
-    "list.edit_word_aria": "Edytuj słówko: {word}",
-    "list.edit_save": "Zapisz zmianę",
-    "list.edit_cancel": "Anuluj",
-    "list.edit_saved": "Słówko zapisane. Postęp nauki zostaje zachowany.",
-    "list.search_placeholder": "Szukaj słówek …",
-    "list.search_count": "{shown} z {total} słówek",
     "list.delete_word_aria": "Usuń słowo: {word}",
     "list.duplicates_deleted": "Duplikaty usunięte.",
     "list.duplicates_deleted_count": "Usunięto {count} duplikatów.",
@@ -3760,29 +3154,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Zresetuj wszystkie postępy",
     "settings.reverse_direction": "Odwróć kierunek (ojczysty → obcy)",
     "settings.words_deleted": "Wszystkie słówka zostały usunięte.",
-    "backup.heading": "Kopia zapasowa",
-    "backup.help": "Zapisuje wszystkie listy z postępem nauki i ustawieniami w jednym pliku. Przywrócenie odtwarza pełny stan z tego pliku.",
-    "backup.download": "Pobierz kopię wszystkich list",
-    "backup.restore": "Przywróć kopię",
-    "backup.download_done": "Utworzono kopię: list {lists}, słówek {count}.",
-    "backup.confirm_restore": "Przywrócić kopię z {date} (list {lists}, słówek {count})?\n\nWszystkie bieżące listy i postęp w tej przeglądarce zostaną zastąpione. Wskazówka: najpierw pobierz aktualną kopię.",
-    "backup.restore_done": "Kopia przywrócona. Ponowne ładowanie aplikacji …",
-    "backup.error_invalid": "Ten plik nie jest prawidłową kopią zapasową.",
-    "backup.error_too_new": "Ta kopia pochodzi z nowszej wersji aplikacji.",
-    "backup.error_empty": "Kopia nie zawiera list.",
-    "backup.error_generic": "Przywracanie nie powiodło się: {details}",
     "speech.error_unsupported": "Synteza mowy nie jest obsługiwana.",
-    "speech.input_button": "🎙️ Wprowadzanie głosowe",
-    "speech.input_foreign_title": "Wprowadzanie głosowe w języku obcym",
-    "speech.input_native_title": "Wprowadzanie głosowe w języku ojczystym",
-    "speech.recording": "⏹️ Trwa nagrywanie …",
-    "speech.input_unsupported": "Ta wersja przeglądarki nie obsługuje wbudowanego wprowadzania głosowego. Użyj Chrome lub Edge albo uruchom wprowadzanie głosowe systemu.",
-    "speech.error_not_allowed": "Nie zezwolono na dostęp do mikrofonu.",
-    "speech.error_service_not_allowed": "Usługa rozpoznawania mowy jest niedozwolona.",
-    "speech.error_no_speech": "Nie wykryto mowy. Spróbuj ponownie.",
-    "speech.error_audio_capture": "Nie znaleziono mikrofonu.",
-    "speech.error_failed": "Rozpoznawanie mowy nie powiodło się: {error}",
-    "speech.error_start": "Nie można uruchomić wprowadzania głosowego: {details}",
     "storage.error_save": "Nie udało się zapisać",
     "tab.entry": "Dodaj",
     "tab.list": "Lista",
@@ -3884,13 +3256,6 @@ const UI_TEXTS = {
     "list.confirm_delete_word": "Να διαγραφεί αυτή η λέξη;",
     "list.delete_duplicates": "Διαγραφή διπλοτύπων",
     "list.delete_word": "Διαγραφή λέξης",
-    "list.edit_word": "Επεξεργασία λέξης",
-    "list.edit_word_aria": "Επεξεργασία λέξης: {word}",
-    "list.edit_save": "Αποθήκευση αλλαγής",
-    "list.edit_cancel": "Ακύρωση",
-    "list.edit_saved": "Η λέξη αποθηκεύτηκε. Η πρόοδος μάθησης διατηρείται.",
-    "list.search_placeholder": "Αναζήτηση λεξιλογίου …",
-    "list.search_count": "{shown} από {total} λέξεις",
     "list.delete_word_aria": "Διαγραφή λέξης: {word}",
     "list.duplicates_deleted": "Τα διπλότυπα διαγράφηκαν.",
     "list.duplicates_deleted_count": "Διαγράφηκαν {count} διπλότυπα.",
@@ -3927,29 +3292,7 @@ const UI_TEXTS = {
     "settings.reset_progress": "Επαναφορά όλης της προόδου",
     "settings.reverse_direction": "Αντιστροφή κατεύθυνσης (μητρική → ξένη γλώσσα)",
     "settings.words_deleted": "Όλες οι λέξεις διαγράφηκαν.",
-    "backup.heading": "Αντίγραφο ασφαλείας",
-    "backup.help": "Αποθηκεύει όλες τις λίστες με την πρόοδο και τις ρυθμίσεις σε ένα αρχείο. Η επαναφορά επιστρέφει πλήρως την κατάσταση του αρχείου.",
-    "backup.download": "Λήψη αντιγράφου όλων των λιστών",
-    "backup.restore": "Επαναφορά αντιγράφου",
-    "backup.download_done": "Δημιουργήθηκε αντίγραφο: {lists} λίστες, {count} λέξεις.",
-    "backup.confirm_restore": "Επαναφορά αντιγράφου από {date} ({lists} λίστες, {count} λέξεις);\n\nΌλες οι τρέχουσες λίστες και η πρόοδος σε αυτόν τον περιηγητή θα αντικατασταθούν. Συμβουλή: κατεβάστε πρώτα ένα τρέχον αντίγραφο.",
-    "backup.restore_done": "Έγινε επαναφορά. Η εφαρμογή επαναφορτώνεται …",
-    "backup.error_invalid": "Το αρχείο δεν είναι έγκυρο αντίγραφο ασφαλείας.",
-    "backup.error_too_new": "Αυτό το αντίγραφο προέρχεται από νεότερη έκδοση της εφαρμογής.",
-    "backup.error_empty": "Το αντίγραφο δεν περιέχει λίστες.",
-    "backup.error_generic": "Η επαναφορά απέτυχε: {details}",
     "speech.error_unsupported": "Δεν υποστηρίζεται η εκφώνηση.",
-    "speech.input_button": "🎙️ Φωνητική εισαγωγή",
-    "speech.input_foreign_title": "Φωνητική εισαγωγή στην ξένη γλώσσα",
-    "speech.input_native_title": "Φωνητική εισαγωγή στη μητρική γλώσσα",
-    "speech.recording": "⏹️ Εγγραφή …",
-    "speech.input_unsupported": "Αυτή η έκδοση του προγράμματος περιήγησης δεν υποστηρίζει ενσωματωμένη φωνητική εισαγωγή. Χρησιμοποιήστε Chrome ή Edge ή τη φωνητική εισαγωγή του λειτουργικού συστήματος.",
-    "speech.error_not_allowed": "Δεν επιτράπηκε η πρόσβαση στο μικρόφωνο.",
-    "speech.error_service_not_allowed": "Η υπηρεσία αναγνώρισης ομιλίας δεν επιτρέπεται.",
-    "speech.error_no_speech": "Δεν εντοπίστηκε ομιλία. Δοκιμάστε ξανά.",
-    "speech.error_audio_capture": "Δεν βρέθηκε μικρόφωνο.",
-    "speech.error_failed": "Η αναγνώριση ομιλίας απέτυχε: {error}",
-    "speech.error_start": "Δεν ήταν δυνατή η έναρξη της φωνητικής εισαγωγής: {details}",
     "storage.error_save": "Η αποθήκευση απέτυχε",
     "tab.entry": "Καταχώριση",
     "tab.list": "Λίστα",
@@ -4094,7 +3437,7 @@ window.vocabT = function(id, values={}) {
     Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
   );
 };
-window.UI_TEXT_REFERENCED_IDS = ["list.edit_word", "list.edit_word_aria", "list.edit_save", "list.edit_cancel", "list.edit_saved", "list.search_placeholder", "list.search_count", "answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "backup.confirm_restore", "backup.download", "backup.download_done", "backup.error_empty", "backup.error_generic", "backup.error_invalid", "backup.error_too_new", "backup.heading", "backup.help", "backup.restore", "backup.restore_done", "speech.error_unsupported", "speech.input_button", "speech.input_foreign_title", "speech.input_native_title", "speech.recording", "speech.input_unsupported", "speech.error_not_allowed", "speech.error_service_not_allowed", "speech.error_no_speech", "speech.error_audio_capture", "speech.error_failed", "speech.error_start", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
+window.UI_TEXT_REFERENCED_IDS = ["answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "speech.error_unsupported", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
 window.vocabUiAudit = function() {
   const ids = Object.keys(UI_TEXTS.de);
   const missingTranslations = {};
@@ -4109,7 +3452,7 @@ window.vocabUiAudit = function() {
   while ((node = walker.nextNode())) {
     const parent = node.parentElement;
     if (!parent || ['SCRIPT','STYLE','OPTION','TEXTAREA','INPUT'].includes(parent.tagName)) continue;
-    if (parent.closest('[data-no-translate], input, textarea, .word, .revealed, #wordRows, #practiceWord, #testWord, #collectionToggle, .collection-add, #practiceCount, #testCount, #practiceStatus, #testStatus, #entryStatus, #listStatus, #settingsStatus, #backupStatus, #list thead th[data-sort]')) continue;
+    if (parent.closest('[data-no-translate], input, textarea, .word, .revealed, #wordRows, #practiceWord, #testWord, #collectionToggle, .collection-add, #practiceCount, #testCount, #practiceStatus, #testStatus, #entryStatus, #listStatus, #settingsStatus, #list thead th[data-sort]')) continue;
     const source = String(node.nodeValue || '').trim();
     if (!source || ['✎','🗑','⇄'].includes(source)) continue;
     if (!UI_TEXT_IDS[source] && !parent.getAttribute('data-i18n')) unmappedStaticText.push(source);
