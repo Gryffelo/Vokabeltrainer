@@ -163,6 +163,21 @@ th {
 .actions label.btn {
     padding:10px 14px;
 }
+/* [Archiv] Import aus Archiv */
+.actions #archiveImport{height:42px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0}
+.archive-panel{margin-top:12px;padding:12px;border:1px solid #d2d9e3;border-radius:12px;background:#f8fafc}
+.archive-panel[hidden]{display:none}
+.archive-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.archive-head h3{margin:0;font-size:1.05rem}
+.archive-close{min-width:38px;padding:6px 10px}
+.archive-target{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.archive-target select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #b8c2d0;background:#fff}
+.archive-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.archive-item{display:flex;align-items:center;gap:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:10px}
+.archive-info{flex:1;min-width:0}
+.archive-title{font-weight:700;overflow-wrap:anywhere}
+.archive-meta{font-size:.85rem;color:#5b6576;overflow-wrap:anywhere;margin-top:2px}
+.archive-panel .status{margin:8px 0 0}
 
 .grade-actions {
     display:flex;
@@ -277,6 +292,22 @@ label.mirror-option{margin-bottom:0}
 .choice-actions button:disabled{opacity:.4;cursor:default;background:#dce4ef;color:#6b7584}
 .choice-actions button.choice-right,.choice-actions button.choice-right:disabled{opacity:1;background:#16803c;color:#fff;font-weight:700}
 label.mc-option{margin-top:-6px}
+/* [Plural] Pluralabfrage nach dem Artikel */
+.plural-panel{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.plural-panel[hidden]{display:none}
+.plural-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:1.3rem;font-weight:700}
+.plural-row span{padding:8px 14px;border-radius:8px;overflow-wrap:anywhere}
+.plural-row .plural-label{padding-left:0;padding-right:0}
+.plural-art{color:#fff}
+.plural-art.art-der{background:#1d5fbf}
+.plural-art.art-die{background:#b42318}
+.plural-art.art-das{background:#8a5a2b}
+.plural-word{background:#16803c;color:#fff}
+.plural-die{background:#f5c518;color:#3a2e00}
+.plural-panel .choice-actions{margin-top:0}
+.choice-actions button.plural-right,.choice-actions button.plural-right:disabled{opacity:1;background:#f5c518;color:#3a2e00;font-weight:700}
+.result-overlay .result-plural{font-size:clamp(1.4rem,5.5vw,2.6rem);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.result-overlay .result-plural[hidden]{display:none}
 /* [Ergebnis] große Einblendung nach Multiple Choice */
 .result-overlay{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;cursor:pointer;animation:resultIn .15s ease-out}
 .result-overlay[hidden]{display:none}
@@ -427,6 +458,7 @@ label.mc-option{margin-top:-6px}
       Excel importieren
       <input accept=".xlsx,.xls,.csv" hidden="" id="importFile" type="file"/>
      </label>
+     <button type="button" id="archiveImport" aria-expanded="false" aria-controls="archivePanel"><span aria-hidden="true">📚</span> <span data-i18n="archive.button">Import aus Archiv</span></button>
      <button id="installAppBtn" style="
         display: none;
         padding: 12px 20px;
@@ -441,6 +473,7 @@ label.mc-option{margin-top:-6px}
         📲 App installieren
     </button>
     </div>
+    <div class="archive-panel" id="archivePanel" hidden="" data-no-translate=""></div>
     <p class="status" id="entryStatus">
     </p>
     <p class="muted small">
@@ -497,6 +530,7 @@ label.mc-option{margin-top:-6px}
       </button>
      </div>
      <div class="article-actions" id="practiceArticles" hidden=""><button type="button" class="art-der" data-article="der">der</button><button type="button" class="art-die" data-article="die">die</button><button type="button" class="art-das" data-article="das">das</button></div>
+     <div class="plural-panel" id="practicePlural" hidden="" data-no-translate=""></div>
      <p class="status" id="practiceStatus">
      </p>
     </div>
@@ -555,6 +589,7 @@ label.mc-option{margin-top:-6px}
      </button>
     </div>
     <div class="article-actions" id="testArticles" hidden=""><button type="button" class="art-der" data-article="der">der</button><button type="button" class="art-die" data-article="die">die</button><button type="button" class="art-das" data-article="das">das</button></div>
+    <div class="plural-panel" id="testPlural" hidden="" data-no-translate=""></div>
     <p class="status" id="testStatus">
     </p>
    </section>
@@ -646,6 +681,232 @@ label.mc-option{margin-top:-6px}
     <!-- END Datensicherung (HTML) -->
    </section>
   </div>
+  <!-- BEGIN Plural-Funktionen (pluralBilden.js, pluralPrognose.js) -->
+  <script>
+/**
+ * Bildet aus einem deutschen Hauptwort und seinem Pluralkürzel die Pluralform(en).
+ *
+ * Kürzel-Schema:
+ *   "-"           Plural unverändert           (Mädchen → Mädchen)
+ *   "-er"         Endung anhängen              (Kind → Kinder)
+ *   "-:"          Umlaut                       (Vater → Väter)
+ *   "-:er"        Umlaut + Endung              (Mann → Männer)
+ *   "um-en"       "um" am Wortende ersetzen    (Museum → Museen)
+ *   "/"           kein Plural                  (Salz → "kein Plural")
+ *   "A & B"       zwei mögliche Pluralformen   (Wort → Wörter, Worte)
+ *
+ * @param {string} wort    Hauptwort im Singular, z. B. "Haus"
+ * @param {string} kuerzel Pluralkürzel, z. B. "-:er"
+ * @returns {string[]|string} Liste der Pluralformen, bzw. "kein Plural" bei "/"
+ */
+function pluralBilden(wort, kuerzel) {
+  wort = String(wort).trim();
+  kuerzel = String(kuerzel).trim();
+
+  if (kuerzel === "/") return "kein Plural";
+
+  return kuerzel.split("&").map(function (teil) {
+    teil = teil.trim();
+    var m = /^([^-]*)-(:?)(.*)$/.exec(teil);
+    if (!m) throw new Error('Ungültiges Kürzel "' + teil + '" bei "' + wort + '"');
+
+    var entfernen = m[1];
+    var umlaut = m[2] === ":";
+    var endung = m[3];
+    var stamm = wort;
+
+    if (entfernen) {
+      if (!stamm.endsWith(entfernen)) {
+        throw new Error('"' + wort + '" endet nicht auf "' + entfernen + '"');
+      }
+      stamm = stamm.slice(0, stamm.length - entfernen.length);
+    }
+
+    if (umlaut) stamm = umlauten(stamm);
+
+    return stamm + endung;
+  });
+}
+
+/**
+ * Setzt den Umlaut auf den letzten umlautfähigen Vokal (a, o, u, au, aa).
+ * Ein "eu" wird übersprungen, da es nicht umgelautet wird.
+ */
+function umlauten(s) {
+  var U = { a: "ä", o: "ö", u: "ü", A: "Ä", O: "Ö", U: "Ü" };
+
+  for (var i = s.length - 1; i >= 0; i--) {
+    var c = s[i];
+    var vorher = i > 0 ? s[i - 1] : "";
+
+    if (c === "u" || c === "U") {
+      if (vorher === "a" || vorher === "A") {        // au → äu (Haus → Häuser)
+        return s.slice(0, i - 1) + U[vorher] + s.slice(i);
+      }
+      if (vorher === "e" || vorher === "E" || vorher === "ä") continue; // eu / äu: kein Umlaut
+      return s.slice(0, i) + U[c] + s.slice(i + 1);
+    }
+
+    if (c === "a" || c === "A" || c === "o" || c === "O") {
+      if (c === "a" && (vorher === "a" || vorher === "A")) { // aa → ä (Saal → Säle)
+        return s.slice(0, i - 1) + U[vorher] + s.slice(i + 1);
+      }
+      if ((c === "o" || c === "O") && (vorher === "o" || vorher === "O")) continue; // oo: kein Umlaut
+      return s.slice(0, i) + U[c] + s.slice(i + 1);
+    }
+  }
+  throw new Error('Kein umlautfähiger Vokal in "' + s + '"');
+}
+
+// Für Node.js / Module
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { pluralBilden: pluralBilden, umlauten: umlauten };
+}
+
+</script>
+  <script>
+/**
+ * Pluralkürzel-Prognose für (zufallsgenerierte) deutsche Hauptwörter.
+ *
+ * Grundlage ist die Statistik der 1000-Wörter-Liste:
+ *   0. Endung aus den letzten drei Buchstaben (z. B. -ung, -hen), falls bekannt
+ *   1. Endung aus den letzten zwei Buchstaben
+ *   2. letzter Buchstabe (Rückfallebene, wenn die 2er-Endung selten/unbekannt ist)
+ *   3. Gesamtverteilung, getrennt nach "hat umlautfähigen Vokal" ja/nein
+ * Die Ebenen werden hierarchisch geglättet: seltene Endungen lehnen sich an
+ * die nächstallgemeinere Ebene an, häufige Endungen sprechen für sich selbst.
+ *
+ * Danach wird gefiltert, was für das Wort unmöglich ist (z. B. "-:" ohne
+ * a/o/u/au, "um-en" bei einem Wort, das nicht auf "um" endet).
+ * Mit 5 % Wahrscheinlichkeit wird "/" (kein Plural) einer der drei Plätze.
+ */
+
+var PLURAL_STATISTIK = {"e2":{"ab":{"-:e":1},"ad":{"-:er":7},"af":{"-e":1},"ag":{"-e":10,"-:e":1},"ai":{"-e":2},"al":{"-s":1,"-e":5,"-ien":1},"am":{"-s":1},"an":{"-s":1,"-:e":2},"ar":{"-n":1,"-s":1,"-e":5},"as":{"-":1,"-:er":2},"at":{"-en":2,"-e":3,"-s":1},"au":{"-en":1,"-s":1},"aß":{"-:e":1},"be":{"-n":7},"by":{"-s":2},"ce":{"-n":1},"ch":{"-en":1,"-:e":6,"-:er":7,"-e":10,"-es":1},"ck":{"-:e":6,"-e":6,"-s":1,"-:er":1},"co":{"-s":1},"da":{"-s":1},"de":{"-n":12},"dt":{"-:e":2},"dy":{"-s":2},"eb":{"-e":1},"ed":{"-er":1},"ee":{"-n":4,"-s":2},"ef":{"-s":1,"-e":1},"eg":{"-e":4},"eh":{"-en":1,"-e":1},"ei":{"-er":1,"-en":2},"ek":{"-en":1},"el":{"-":18,"-:":5,"-n":18,"-e":5,"-s":2},"em":{"-e":1},"en":{"-":39,"-:":11},"eo":{"-s":1},"er":{"-:":8,"-n":6,"-":76,"-e":11},"es":{"-sen":1},"et":{"-e":1,"-s":2,"-en":1},"fa":{"-s":1},"fe":{"-n":5},"ff":{"-e":2},"ft":{"-:e":3,"-e":5,"-en":5},"fé":{"-s":1},"ge":{"-n":16},"he":{"-n":14},"hl":{"-:e":1,"-en":2,"-e":1},"hn":{"-:e":3,"-:er":1,"-en":4},"hr":{"-en":4,"-e":2},"hs":{"-:e":1},"ht":{"-er":2,"-e":4,"-en":2,"-:e":2},"ic":{"-s":1},"id":{"-er":1},"ie":{"-n":6,"-":1,"-s":2},"ig":{"-e":4},"ik":{"-en":2},"il":{"-s":1,"-e":6},"in":{"-nen":7,"-e":13,"-en":1},"io":{"-s":1},"is":{"-":1,"-se":4,"is-en":1,"-e":2},"it":{"-en":12,"-e":1},"iv":{"-e":1},"ji":{"-s":1},"ka":{"-s":1},"ke":{"-n":12},"ki":{"-er":1},"ks":{"-e":1},"kt":{"-e":2,"-:e":3},"ku":{"-s":1},"la":{"-s":2},"lb":{"-er":1},"ld":{"-en":2,"-er":5,"-:er":1,"-e":1},"le":{"-n":11,"-s":1},"lf":{"-:e":1},"li":{"-s":1,"-e":1},"ll":{"-:e":7,"-e":2,"-s":1},"lm":{"-e":2},"ls":{"-:e":1},"lt":{"-e":1,"-en":1},"lz":{"-:er":2},"ma":{"-s":1,"a-en":2},"md":{"-en":1},"me":{"-n":5},"mi":{"-s":1},"mm":{"-e":1,"-:e":2},"nd":{"-er":1,"-e":6,"-:er":4,"-:e":5,"-s":2},"ne":{"-n":13,"-s":1},"ng":{"-en":36,"-e":4,"-s":4,"-:e":4},"ni":{"-e":1},"nk":{"-e":2,"-:e":3,"-en":1},"nn":{"-:er":4},"no":{"-s":1},"ns":{"-":1,"-:e":1},"nt":{"-e":2,"-en":1,"-s":2},"ny":{"-s":1},"nz":{"-en":1,"-:e":2},"ob":{"-s":1},"od":{"-e":1},"of":{"-:e":3},"on":{"-en":4,"-s":5,"on-en":1,"-:e":1},"oo":{"-s":3},"op":{"-s":1},"or":{"-en":4,"-e":1},"ot":{"-en":1,"-e":4},"pa":{"-s":1},"pe":{"-n":10},"pf":{"-:e":3},"pp":{"-s":1},"ra":{"-s":2},"rb":{"-e":1,"-:e":1},"rd":{"-e":4,"-s":1},"re":{"-n":3},"rf":{"-:er":1},"rg":{"-e":2,"-en":1},"rk":{"-s":2},"rm":{"-e":3,"-:e":2,"-:er":1,"-en":1},"rn":{"-e":2,"-":1,"-:er":3},"ro":{"-s":2},"rt":{"-s":2,"-e":4,"-en":4,"-:er":2,"-er":1},"ru":{"-s":1},"rz":{"-en":2,"-e":1},"se":{"-n":18,"-":2},"ss":{"-:e":3,"-:er":1},"st":{"-en":1,"-:e":7,"-s":1,"-e":4,"-er":2},"ta":{"a-en":1},"te":{"-n":26,"-s":1},"to":{"-s":4},"tt":{"-en":1,"-:er":1,"-e":1},"ty":{"-s":1},"tz":{"-:e":6,"-e":3},"ub":{"-e":1,"-s":1},"ue":{"-n":1},"uf":{"-e":2},"ug":{"-:e":3,"-e":4},"uh":{"-e":4,"-:e":1},"um":{"um-en":6,"-:e":2,"um-a":1},"un":{"-:e":1},"up":{"-s":1},"ur":{"-e":1,"-en":4,"-:e":1},"us":{"-:er":3,"-:e":2,"-se":2},"ut":{"-:e":2},"uß":{"-:e":1},"we":{"-n":1},"wn":{"-s":1},"xe":{"-n":1},"xi":{"-s":1},"xt":{"-e":1},"za":{"-s":1,"a-en":1},"ze":{"-n":6},"zt":{"-:e":2},"ße":{"-n":3},"än":{"-e":1},"är":{"-en":1},"ät":{"-en":1},"üm":{"-s":1},"ür":{"-en":1}},"e1":{"a":{"-s":10,"a-en":4},"b":{"-e":3,"-er":1,"-:e":2,"-s":2},"c":{"-s":1},"d":{"-er":8,"-e":12,"-en":3,"-:er":12,"-:e":5,"-s":3},"e":{"-n":175,"-":3,"-s":7},"f":{"-s":1,"-:e":7,"-e":6,"-:er":1},"g":{"-e":28,"-en":37,"-:e":8,"-s":4},"h":{"-en":2,"-:e":7,"-:er":7,"-e":15,"-es":1},"i":{"-er":2,"-s":4,"-e":4,"-en":2},"k":{"-:e":9,"-e":8,"-s":3,"-en":4,"-:er":1},"l":{"-":18,"-:":5,"-s":5,"-n":18,"-:e":8,"-e":19,"-en":2,"-ien":1},"m":{"-s":2,"-e":7,"um-en":6,"-:e":6,"-:er":1,"um-a":1,"-en":1},"n":{"-nen":7,"-":40,"-:er":8,"-:e":7,"-en":9,"-s":7,"-e":16,"-:":11,"on-en":1},"o":{"-s":13},"p":{"-s":3},"r":{"-:":8,"-n":7,"-":76,"-s":1,"-en":14,"-e":20,"-:e":1},"s":{"-:e":8,"-:er":6,"-":3,"-e":3,"-se":6,"is-en":1,"-sen":1},"t":{"-:e":21,"-en":32,"-er":5,"-s":8,"-e":33,"-:er":3},"u":{"-en":1,"-s":3},"v":{"-e":1},"y":{"-s":6},"z":{"-en":3,"-:e":8,"-e":4,"-:er":2},"ß":{"-:e":2},"é":{"-s":1}},"g":{"1":{"-:":24,"-n":127,"-s":70,"-:er":41,"-en":87,"-":61,"-:e":99,"-nen":1,"-e":85,"a-en":4,"-es":1,"um-en":6,"-er":2,"-se":3,"on-en":1,"is-en":1,"um-a":1,"-ien":1},"0":{"-er":14,"-n":73,"-e":94,"-nen":6,"-":79,"-en":23,"-s":14,"-se":3,"-sen":1}},"e3":{"-up":{"-s":1},"aar":{"-e":2},"aat":{"-en":1},"abe":{"-n":3},"aby":{"-s":1},"ach":{"-:er":2},"ack":{"-:e":3,"-:er":1,"-e":1},"ade":{"-n":3},"adt":{"-:e":2},"afe":{"-n":1},"aft":{"-:e":2,"-en":5},"afé":{"-s":1},"age":{"-n":3},"ahl":{"-en":2},"ahn":{"-:e":2,"-en":4},"ahr":{"-e":2,"-en":1},"aie":{"-s":1},"ail":{"-s":1},"ala":{"-s":1},"alb":{"-er":1},"ald":{"-:er":1},"all":{"-:e":7,"-e":1},"als":{"-:e":1},"ame":{"-n":1},"amm":{"-e":1,"-:e":2},"and":{"-:e":4,"-s":1,"-:er":3},"ane":{"-n":1},"ang":{"-:e":3},"ank":{"-:e":3,"-en":1},"ann":{"-:er":4},"ans":{"-":1,"-:e":1},"ant":{"-en":1,"-s":1},"anz":{"-:e":2},"app":{"-s":1},"ard":{"-s":1},"ark":{"-s":2},"arm":{"-e":1},"art":{"-s":1},"ase":{"-n":4},"ast":{"-:e":2},"ate":{"-n":1,"-s":1},"att":{"-:er":1},"atz":{"-:e":6},"aub":{"-e":1},"aum":{"-:e":2},"aun":{"-:e":1},"aus":{"-:er":3,"-:e":2},"aut":{"-:e":1},"axi":{"-s":1},"aße":{"-n":1},"bad":{"-:er":3},"bar":{"-n":1},"bby":{"-s":1},"bel":{"-n":2,"-":1,"-:":1},"ben":{"-":1},"ber":{"-":5,"-e":4},"bet":{"-e":1},"bon":{"-s":1},"bot":{"-e":1},"bra":{"-s":1},"bst":{"-e":1},"bus":{"-se":1},"bär":{"-en":1},"che":{"-n":13},"chs":{"-:e":1},"cht":{"-er":2,"-e":4,"-en":2,"-:e":2},"cke":{"-n":7},"ddy":{"-s":1},"dee":{"-n":1},"del":{"-n":2},"den":{"-:":3},"deo":{"-s":1},"der":{"-:":1,"-n":1,"-":3},"dil":{"-e":1},"din":{"-nen":1},"dio":{"-s":1},"eal":{"-e":1},"eam":{"-s":1},"eck":{"-e":2},"eer":{"-e":1},"eft":{"-e":1},"ege":{"-n":2},"ehr":{"-en":1},"ei":{"-er":1},"eid":{"-er":1},"eig":{"-e":1},"eil":{"-e":2},"ein":{"-e":8},"eis":{"-":1,"-e":2},"eit":{"-en":12,"-e":1},"eke":{"-n":1},"eks":{"-e":1},"ekt":{"-e":1},"eld":{"-en":2,"-er":4},"ell":{"-e":1,"-s":1},"elm":{"-e":1},"elt":{"-e":1,"-en":1},"ema":{"a-en":1},"emd":{"-en":1},"end":{"-e":1,"-s":1},"ene":{"-n":1},"enk":{"-e":1},"ent":{"-e":2,"-s":1},"era":{"-s":1},"erb":{"-e":1},"erd":{"-e":3},"ere":{"-n":2},"erg":{"-e":2},"ern":{"-":1,"-e":1},"ert":{"-e":1,"-er":1},"erz":{"-en":2},"ese":{"-n":2},"est":{"-s":1,"-e":1,"-er":1},"ete":{"-n":2},"ett":{"-en":1},"etz":{"-e":1},"eug":{"-e":4},"eum":{"um-en":1},"exe":{"-n":1},"ext":{"-e":1},"fan":{"-s":1},"fee":{"-n":1,"-s":1},"fel":{"-":3,"-:":1,"-n":4},"fen":{"-:":3,"-":2},"fer":{"-":4},"ffe":{"-n":2},"fie":{"-s":1},"fig":{"-e":1},"fil":{"-e":1},"fin":{"-e":1},"fte":{"-n":1},"fuß":{"-:e":1},"füm":{"-s":1},"gal":{"-e":1},"gei":{"-en":1},"gel":{"-:":2,"-n":2,"-":3},"gen":{"-:":2,"-":3},"ger":{"-":6},"gin":{"-nen":1},"gst":{"-:e":1},"gur":{"-en":1},"haf":{"-e":1},"hai":{"-e":1},"hal":{"-s":1},"hat":{"-s":1},"hee":{"-n":1},"hef":{"-s":1},"hek":{"-en":1},"hel":{"-n":1},"hen":{"-":15},"her":{"-":4},"hle":{"-n":1},"hof":{"-:e":3},"hrt":{"-en":2},"hte":{"-n":1},"huh":{"-e":4},"hut":{"-:e":1},"ial":{"-ien":1},"ich":{"-es":1,"-e":1},"ick":{"-s":1},"ieb":{"-e":1},"ied":{"-er":1},"ief":{"-e":1},"ieg":{"-e":2},"iel":{"-e":4},"ier":{"-e":5,"-n":1,"-":1},"ife":{"-n":1},"iff":{"-e":1},"ift":{"-e":3},"ika":{"-s":1},"ild":{"-er":1,"-e":1},"ilm":{"-e":1},"ind":{"-er":1,"-e":2},"ine":{"-n":2},"ing":{"-e":4,"-s":3},"ino":{"-s":1},"inz":{"-en":1},"ion":{"on-en":1,"-en":3},"irm":{"-e":2},"irn":{"-e":1},"irt":{"-s":1},"ise":{"-n":2},"ist":{"-en":1},"ite":{"-n":2},"itt":{"-e":1},"itz":{"-e":2},"ium":{"um-en":2},"job":{"-s":1},"kal":{"-e":1},"kel":{"-":1,"-n":1},"ken":{"-":2},"ker":{"-":1},"ket":{"-s":1},"kku":{"-s":1},"kon":{"-s":1},"kuh":{"-:e":1},"kum":{"um-a":1},"kus":{"-se":1},"lag":{"-:e":1},"lan":{"-:e":2},"las":{"-:er":1},"lat":{"-e":1},"lem":{"-e":1},"len":{"-":1},"ler":{"-":12},"let":{"-s":1},"lfe":{"-n":1},"lie":{"-n":1},"lin":{"-e":1},"lke":{"-n":1},"lla":{"-s":1},"lle":{"-n":6},"lon":{"-s":2},"lot":{"-en":1},"lpe":{"-n":2},"lub":{"-s":1},"lug":{"-:e":1},"lur":{"-e":1},"mai":{"-e":1},"mal":{"-e":1},"mel":{"-":1,"-e":1,"-n":1},"men":{"-":3},"mer":{"-":8,"-:":1},"mes":{"-sen":1},"mic":{"-s":1},"min":{"-e":1},"mme":{"-n":2},"mmi":{"-s":1},"mpe":{"-n":2},"nas":{"-":1},"nat":{"-e":1},"nce":{"-n":1},"nda":{"-s":1},"nde":{"-n":7},"ndy":{"-s":1},"nen":{"-":2},"ner":{"-":4},"net":{"-en":1},"nge":{"-n":7},"nie":{"-":1,"-n":1},"nig":{"-e":2},"nik":{"-en":1},"nis":{"-se":4},"nkt":{"-e":1},"nne":{"-n":4},"nst":{"-:e":1,"-er":1},"nte":{"-n":2},"nur":{"-:e":1},"nze":{"-n":3},"och":{"-:e":1,"-e":1,"-:er":1},"ock":{"-:e":2},"ode":{"-n":1},"ofa":{"-s":1},"off":{"-e":1},"ohn":{"-:e":1},"ohr":{"-en":1},"oji":{"-s":1},"ole":{"-n":1},"olf":{"-:e":1},"olz":{"-:er":2},"oma":{"-s":1},"ond":{"-e":1},"one":{"-n":3,"-s":1},"ong":{"-s":1},"ony":{"-s":1},"oot":{"-e":1},"opa":{"-s":1},"opf":{"-:e":3},"orb":{"-:e":1},"ord":{"-e":1},"orf":{"-:er":1},"orm":{"-en":1},"orn":{"-:er":3},"ort":{"-en":1,"-:er":2,"-e":2},"ose":{"-n":5},"oss":{"-:er":1},"ote":{"-n":2},"oto":{"-s":1},"own":{"-s":1},"oße":{"-n":1},"paß":{"-:e":1},"pel":{"-":1,"-n":1},"pen":{"-":1},"per":{"-":1},"poo":{"-s":1},"ppe":{"-n":6},"que":{"-n":1},"rad":{"-:er":4},"ras":{"-:er":1},"rat":{"-en":1,"-e":1},"rau":{"-en":1},"rbe":{"-n":1},"reh":{"-e":1},"rei":{"-en":1},"rer":{"-":5},"rge":{"-n":1},"rie":{"-n":2},"rik":{"-en":1},"ril":{"-e":1},"rin":{"-nen":3},"rke":{"-n":3},"rkt":{"-:e":3},"rma":{"a-en":1},"rne":{"-n":1},"rot":{"-e":2},"rre":{"-n":1},"rst":{"-:e":1},"rte":{"-n":3},"rty":{"-s":1},"ruf":{"-e":2},"rum":{"um-en":2},"rze":{"-n":1},"rzt":{"-:e":2},"sch":{"-en":1,"-e":6,"-:e":3},"sco":{"-s":1},"see":{"-n":1},"sel":{"-n":2,"-":6},"sen":{"-":6},"ser":{"-":2,"-:":1},"sie":{"-n":1},"sin":{"-nen":1},"ski":{"-er":1},"sli":{"-s":1},"son":{"-en":1},"sse":{"-n":4},"sta":{"a-en":1},"ste":{"-n":3},"sur":{"-en":1},"tab":{"-:e":1},"tag":{"-e":10},"tar":{"-s":1,"-e":1},"tau":{"-s":1},"tee":{"-s":1},"tel":{"-:":1,"-s":1,"-n":1,"-":1},"ten":{"-:":3,"-":2},"ter":{"-:":5,"-n":3,"-":14,"-e":1},"tie":{"-n":1},"til":{"-e":1},"tin":{"-nen":1},"tiv":{"-e":1},"tod":{"-e":1},"ton":{"-:e":1,"-s":1},"too":{"-s":1},"top":{"-s":1},"tor":{"-en":4,"-e":1},"tte":{"-n":5},"tum":{"um-en":1},"tur":{"-en":2},"tze":{"-n":2},"tän":{"-e":1},"tät":{"-en":1},"tür":{"-en":1},"uar":{"-e":2},"ube":{"-n":3},"uch":{"-:e":2,"-:er":4,"-e":1},"uck":{"-:e":1,"-e":1},"ude":{"-n":1},"uer":{"-n":1,"-":4},"uft":{"-:e":1},"uge":{"-n":1},"uhl":{"-:e":1},"uhn":{"-:er":1},"uhr":{"-en":1},"uin":{"-e":1},"ule":{"-n":3},"uli":{"-e":1},"ume":{"-n":2},"und":{"-e":2,"-:er":1,"-:e":1},"une":{"-n":1},"ung":{"-en":36,"-:e":1},"uni":{"-e":1},"urg":{"-en":1},"urm":{"-:e":2,"-:er":1},"uro":{"-s":1},"urt":{"-e":1,"-en":1},"uru":{"-s":1},"use":{"-n":1},"uss":{"-:e":3},"ust":{"-:e":2,"-e":1},"ute":{"-n":1},"uto":{"-s":3},"vel":{"-s":1},"ver":{"-":1},"wal":{"-e":1},"weg":{"-e":2},"xis":{"is-en":1},"zeh":{"-en":1},"zel":{"-":1,"-n":1},"zen":{"-":1},"zer":{"-":1},"zin":{"-en":1,"-e":1},"zle":{"-s":1},"zoo":{"-s":1},"zug":{"-:e":2},"zza":{"-s":1,"a-en":1},"äch":{"-e":1},"äft":{"-e":1},"äge":{"-n":1},"änk":{"-e":1},"ärz":{"-e":1},"äse":{"-":1},"öhe":{"-n":1},"öte":{"-n":1},"öwe":{"-n":1},"öße":{"-n":1},"ück":{"-e":2},"üge":{"-n":1},"ühl":{"-e":1},"üro":{"-s":1},"üse":{"-":1},"üst":{"-e":1},"üte":{"-n":2}}};
+
+// Glättungsstärken: wie viele "virtuelle Beobachtungen" die übergeordnete Ebene beisteuert
+var GLAETTUNG_3 = 3; // 3er-Endung -> 2er-Endung
+var GLAETTUNG_2 = 3; // 2er-Endung -> letzter Buchstabe
+var GLAETTUNG_1 = 4; // letzter Buchstabe -> Gesamtverteilung
+var CHANCE_KEIN_PLURAL = 0.05;
+
+/** Hat das Wort einen Vokal, der umgelautet werden kann (a, o, u, au, aa)? */
+function istUmlautfaehig(wort) {
+  var s = wort.toLowerCase();
+  for (var i = s.length - 1; i >= 0; i--) {
+    var c = s[i], vorher = i > 0 ? s[i - 1] : "";
+    if (c === "u") { if (vorher === "e" || vorher === "ä") continue; return true; } // eu/äu überspringen
+    if (c === "a") return true;
+    if (c === "o") { if (vorher === "o") continue; return true; }
+    if (c === "ä" || c === "ö" || c === "ü") return false; // schon umgelautet
+  }
+  return false;
+}
+
+/** Ist das Kürzel für dieses Wort überhaupt anwendbar? */
+function istMoeglich(kuerzel, wort, umlautfaehig) {
+  var s = wort.toLowerCase();
+  var m = /^([^-]*)-(:?)(.*)$/.exec(kuerzel);
+  if (!m) return false;
+  if (m[1] && !s.endsWith(m[1])) return false;      // auszutauschende Buchstaben müssen am Ende stehen
+  if (m[2] === ":" && !umlautfaehig) return false;  // Umlaut braucht a/o/u/au
+  if (kuerzel === "-nen" && !s.endsWith("in")) return false;
+  if ((kuerzel === "-se" || kuerzel === "-sen") && !s.endsWith("s")) return false;
+  if (kuerzel === "-n" && !/[el]$|er$/.test(s)) return false; // -n nur nach -e, -el, -er
+  return true;
+}
+
+/** Normalisierte Verteilung aus Zählwerten */
+function verteilung(zaehler) {
+  var summe = 0, k, p = {};
+  for (k in zaehler) summe += zaehler[k];
+  for (k in zaehler) p[k] = zaehler[k] / summe;
+  return { p: p, n: summe };
+}
+
+/** Mischt eine Ebene mit ihrer übergeordneten Ebene (hierarchische Glättung) */
+function glaetten(zaehler, oben, staerke) {
+  zaehler = zaehler || {};
+  var n = 0, k, p = {};
+  for (k in zaehler) n += zaehler[k];
+  var alle = Object.assign({}, oben);
+  for (k in zaehler) alle[k] = alle[k] || 0;
+  for (k in alle) p[k] = ((zaehler[k] || 0) + staerke * (oben[k] || 0)) / (n + staerke);
+  return p;
+}
+
+/**
+ * Liefert die Wahrscheinlichkeiten aller möglichen Pluralkürzel, absteigend sortiert.
+ * @returns {{kuerzel: string, wahrscheinlichkeit: number}[]}
+ */
+function pluralWahrscheinlichkeiten(wort) {
+  var s = String(wort).trim().toLowerCase();
+  var umlautfaehig = istUmlautfaehig(s);
+
+  var pGesamt = verteilung(PLURAL_STATISTIK.g[umlautfaehig ? "1" : "0"]).p;
+  var pEnde1 = glaetten(PLURAL_STATISTIK.e1[s.slice(-1)], pGesamt, GLAETTUNG_1);
+  var pEnde2 = glaetten(PLURAL_STATISTIK.e2[s.slice(-2)], pEnde1, GLAETTUNG_2);
+  var pEnde3 = glaetten(PLURAL_STATISTIK.e3[s.slice(-3)], pEnde2, GLAETTUNG_3);
+
+  var liste = [], summe = 0, k;
+  for (k in pEnde3) {
+    if (pEnde3[k] > 0 && istMoeglich(k, s, umlautfaehig)) {
+      liste.push({ kuerzel: k, wahrscheinlichkeit: pEnde3[k] });
+      summe += pEnde3[k];
+    }
+  }
+  liste.forEach(function (e) { e.wahrscheinlichkeit /= summe; });
+  liste.sort(function (a, b) { return b.wahrscheinlichkeit - a.wahrscheinlichkeit; });
+  return liste;
+}
+
+/**
+ * Die drei wahrscheinlichsten Pluralkürzel für ein Wort.
+ * Mit 5 % Chance ist "/" (kein Plural) eines der drei – an zufälliger Position.
+ *
+ * @param {string} wort
+ * @param {function} [zufall=Math.random] eigene Zufallsquelle (z. B. für Tests)
+ * @returns {string[]} drei Kürzel, z. B. ["-e", "-:e", "-en"]
+ */
+function wahrscheinlichstePluralKuerzel(wort, zufall) {
+  zufall = zufall || Math.random;
+  var top = pluralWahrscheinlichkeiten(wort).slice(0, 3).map(function (e) { return e.kuerzel; });
+
+  if (zufall() < CHANCE_KEIN_PLURAL) {
+    var pos = Math.floor(zufall() * 3);
+    top.splice(pos, 0, "/");
+    top = top.slice(0, 3);
+  }
+  return top;
+}
+
+/**
+ * Bonus: erzeugt ein zufälliges, deutsch klingendes Hauptwort.
+ */
+function zufallsWort(zufall) {
+  zufall = zufall || Math.random;
+  function w(a) { return a[Math.floor(zufall() * a.length)]; }
+  var anlaut = ["B", "Br", "D", "Dr", "F", "Fl", "G", "Gr", "H", "Kl", "Kn", "K", "L", "M", "N", "P", "Pf", "R",
+                "S", "Sch", "Schl", "Schw", "Sp", "St", "Str", "T", "Tr", "W", "Z", "Zw"];
+  var vokal  = ["a", "a", "e", "i", "o", "u", "au", "ei", "ie", "eu", "ä", "ö", "ü"];
+  var auslaut = ["", "b", "ch", "ck", "d", "f", "g", "k", "l", "ll", "m", "mm", "n", "nd", "ng", "nk", "nz",
+                 "p", "pf", "r", "rt", "s", "sch", "st", "t", "tz", "z"];
+  var endung = ["", "", "", "e", "el", "er", "en", "ung", "heit", "ling", "chen", "in", "nis", "ei", "um", "a"];
+  var wort = w(anlaut) + w(vokal) + w(auslaut);
+  if (zufall() < 0.3) wort += w(["l", "m", "n", "r", "t", "d", "g"]).toLowerCase() + w(vokal) + w(auslaut);
+  return wort + w(endung);
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    wahrscheinlichstePluralKuerzel: wahrscheinlichstePluralKuerzel,
+    pluralWahrscheinlichkeiten: pluralWahrscheinlichkeiten,
+    istUmlautfaehig: istUmlautfaehig,
+    zufallsWort: zufallsWort
+  };
+}
+
+</script>
+  <!-- END Plural-Funktionen -->
   <script>
 
 
@@ -1063,6 +1324,10 @@ label.mc-option{margin-top:-6px}
     choices.replaceChildren();
     choiceMissed[kind]=false;
     clearTimeout(choiceTimer[kind]);
+    const plural=$(kind==='practice'?'practicePlural':'testPlural');
+    plural.hidden=true;
+    plural.replaceChildren();
+    pluralState[kind]=null;
     $(kind==='practice'?'practiceSolutionSlot':'testSolutionSlot').hidden=false;
   }
   // [MultipleChoice] Statt "Lösung anzeigen" bis zu fünf Antwort-Buttons (1 richtig, bis zu 4 falsch).
@@ -1115,12 +1380,104 @@ label.mc-option{margin-top:-6px}
       if(p)gradePractice(!missed);else markTest(!missed)
     },700)
   }
-  const articleMissed={practice:false,test:false};
+  const articleMissed={practice:false,test:false},pluralState={practice:null,test:null};
   // [Artikel] Ist der Hinweis genau "der", "die" oder "das" (ohne Groß-/Kleinschreibung,
   // Leerzeichen ignoriert), werden Hinweis und Gewusst/Nicht gewusst durch Artikel-Buttons ersetzt.
+  // [Plural] Auch "der, -:er" (Artikel, Komma, Pluralkürzel) gilt als Artikel-Hinweis.
+  function hintParts(w){
+    const m=/^\s*(der|die|das)\s*(?:,\s*([\s\S]*?))?\s*$/i.exec(String(w&&w.hint||''));
+    return m?{art:m[1].toLowerCase(),code:m[2]===undefined?null:m[2]}:null
+  }
   function articleOf(w){
-    const a=String(w&&w.hint||'').trim().toLowerCase();
-    return ['der','die','das'].includes(a)?a:null
+    const p=hintParts(w);
+    return p?p.art:null
+  }
+  // [Plural] Pluralformen per pluralBilden; ungültiges Kürzel oder Fehler = keine Pluralabfrage.
+  const PLURAL_NONE='\u0000kein-plural';
+  function pluralFormsFor(word,code){
+    try{
+      if(typeof pluralBilden!=='function')return null;
+      const r=pluralBilden(word,code);
+      if(r==='kein Plural')return [PLURAL_NONE];
+      if(!Array.isArray(r))return null;
+      const out=[],seen=new Set();
+      for(const f of r){const s=String(f).trim(),k=s.toLowerCase();if(!s||seen.has(k))continue;seen.add(k);out.push(s)}
+      return out.length?out:null
+    }catch(e){return null}
+  }
+  function pluralOf(w){
+    const p=hintParts(w);
+    if(!p||!p.code||!w.word)return null;
+    return pluralFormsFor(String(w.word).trim(),p.code)
+  }
+  function pluralText(f){return f===PLURAL_NONE?t('plural.none'):f}
+  function pluralKey(f){return f===PLURAL_NONE?f:f.toLowerCase()}
+  // Drei Vorschläge: alle richtigen Formen + falsche aus pluralPrognose (danach weitere Kandidaten).
+  function pluralOptions(w,forms){
+    const word=String(w.word).trim(),seen=new Set(forms.map(pluralKey)),wrong=[],need=Math.max(0,3-forms.length);
+    let codes=[];
+    try{codes=codes.concat(wahrscheinlichstePluralKuerzel(word))}catch(e){}
+    try{codes=codes.concat(pluralWahrscheinlichkeiten(word).map(e=>e.kuerzel))}catch(e){}
+    codes.push('/');
+    for(const c of codes){
+      if(wrong.length>=need)break;
+      for(const f of pluralFormsFor(word,c)||[]){
+        if(wrong.length>=need)break;
+        if(seen.has(pluralKey(f)))continue;
+        seen.add(pluralKey(f));
+        wrong.push(f)
+      }
+    }
+    return shuffled([...forms.map(f=>({form:f,right:true})),...wrong.map(f=>({form:f,right:false}))])
+  }
+  // Nach dem richtigen Artikel: Lösungs-/Artikel-Buttons ausblenden, Pluralabfrage zeigen.
+  function startPlural(kind,w,grade){
+    const forms=pluralOf(w);
+    if(!forms)return false;
+    const p=kind==='practice',art=articleOf(w);
+    pluralState[kind]={w,forms,found:new Set(),missed:false,grade};
+    $(p?'practiceArticles':'testArticles').hidden=true;
+    $(p?'practiceSolutionSlot':'testSolutionSlot').hidden=true;
+    $(p?'practiceHintSlot':'testHintSlot').hidden=true;
+    $(p?'practiceChoices':'testChoices').hidden=true;
+    $(p?'rightAnswer':'testKnown').parentElement.hidden=true;
+    const span=(cls,text)=>{const s=document.createElement('span');s.className=cls;s.textContent=text;return s};
+    const row=(...kids)=>{const d=document.createElement('div');d.className='plural-row';d.append(...kids);return d};
+    const list=document.createElement('div');
+    list.className='choice-actions plural-choices';
+    list.append(...pluralOptions(w,forms).map(o=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.textContent=pluralText(o.form);
+      b.dataset.right=o.right?'1':'';
+      b.dataset.key=pluralKey(o.form);
+      b.onclick=()=>choosePlural(kind,w,b);
+      return b
+    }));
+    const box=$(p?'practicePlural':'testPlural');
+    box.replaceChildren(
+      row(span('plural-art art-'+art,art),span('plural-word',w.word)),
+      row(span('plural-label',t('plural.label')),span('plural-die','die')),
+      list);
+    box.hidden=false;
+    return true
+  }
+  // Falsch: ausgrauen. Richtig: gelb. Sind alle richtigen gewählt, wird bewertet.
+  function choosePlural(kind,w,button){
+    const st=pluralState[kind],cur=kind==='practice'?practiceWord:currentTest();
+    if(!st||st.w!==w||cur!==w||button.disabled)return;
+    button.disabled=true;
+    if(!button.dataset.right){st.missed=true;return}
+    button.classList.add('plural-right');
+    st.found.add(button.dataset.key);
+    if(st.found.size<st.forms.length)return;
+    $(kind==='practice'?'practicePlural':'testPlural').querySelectorAll('button').forEach(b=>b.disabled=true);
+    const known=!articleMissed[kind]&&!choiceMissed[kind]&&!st.missed;
+    clearTimeout(choiceTimer[kind]);
+    choiceTimer[kind]=setTimeout(()=>{
+      if((kind==='practice'?practiceWord:currentTest())!==w)return;
+      st.grade(known)
+    },700)
   }
   function applyArticleMode(kind,w){
     const art=!!articleOf(w),p=kind==='practice';
@@ -1137,6 +1494,7 @@ label.mc-option{margin-top:-6px}
       articleMissed[kind]=true;
       return
     }
+    if(startPlural(kind,w,grade))return;
     grade(!articleMissed[kind]&&!choiceMissed[kind])
   }
   function renderPractice(){
@@ -1205,6 +1563,9 @@ label.mc-option{margin-top:-6px}
     $('resultOverlay').className='result-overlay '+(known?'known':'unknown');
     $('resultTitle').textContent=(known?'✓ ':'✗ ')+t(known?'answer.known':'answer.unknown');
     $('resultForeign').textContent=(art?art+' ':'')+w.word;
+    const forms=pluralOf(w);
+    $('resultPlural').textContent=!forms?'':forms[0]===PLURAL_NONE?t('plural.none'):t('plural.label')+' die '+forms.join(', ');
+    $('resultPlural').hidden=!forms;
     $('resultNative').textContent=w.translation;
     $('resultInfo').replaceChildren(...lines.filter(Boolean).map(s=>{const d=document.createElement('div');d.textContent=s;return d}));
     $('resultTap').textContent=t('result.tap_continue');
@@ -1663,12 +2024,10 @@ label.mc-option{margin-top:-6px}
     }
     return Date.now()
   }
-  $('importFile').onchange=async e=>{
-    let f=e.target.files[0];
-    if(!f)return;
-    try{
+  // [Archiv] Tabellen-Auswertung als Funktion: Datei-Import und Archiv-Import nutzen dieselbe Logik
+  function parseVocabWorkbook(buf){
       if(!window.XLSX)throw new Error('XLSX_LIBRARY');
-      let buf=await f.arrayBuffer(),wb=XLSX.read(buf,{
+      let wb=XLSX.read(buf,{
         type:'array',cellDates:true,bookFiles:true
       }
       ),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{
@@ -1692,7 +2051,7 @@ label.mc-option{margin-top:-6px}
       const i2=findHeader(['losungsindexgespiegelt','spiegelindex','index2']);
       const s2=findHeader(['zeitstempelgespiegelt','spiegelzeitstempel','timestamp2']);
       const testedI=findHeader(['getestet','tested']),createdI=findHeader(['erstellt','created']),extraI=findHeader(['zusatzdaten','extra']);
-      const hasHeaders=tableHeaders.length>0||wi>=0||ti>=0||hi>=0;
+      const hasHeaders=tableHeaders.length>0||wi>=0||ti>=0||hi>=0||(rows[0].length>=2&&!!detectHeaderLanguage(rows[0][0])&&!!detectHeaderLanguage(rows[0][1]));
       const col=(r,headerIndex,fallback)=>headerIndex>=0?r[headerIndex]:r[fallback];
       // [Sprach-Erkennung] Spalten für Vokabel/Übersetzung festlegen (nie dieselbe Spalte doppelt)
       const wordCol=wi>=0?wi:(ti===0?1:0),transCol=ti>=0?ti:(wordCol===1?0:1);
@@ -1711,6 +2070,13 @@ label.mc-option{margin-top:-6px}
       }
       );
       if(!imported.length)throw new Error('NO_VOCAB_ROWS');
+      return {imported,detectedForeign,detectedNative};
+  }
+  $('importFile').onchange=async e=>{
+    let f=e.target.files[0];
+    if(!f)return;
+    try{
+      const {imported,detectedForeign,detectedNative}=parseVocabWorkbook(await f.arrayBuffer());
       words=words.concat(imported);
       practiceWord=null;
       buildPracticeOrder();
@@ -1732,6 +2098,128 @@ label.mc-option{margin-top:-6px}
     e.target.value=''
   }
   ;
+  // BEGIN Archiv-Import
+  // Erwartet auf dem Server neben index.html: archiv/index.json + Listendateien (xlsx/xls/csv/json).
+  const ARCHIVE_DIR='archiv/',ARCHIVE_INDEX=ARCHIVE_DIR+'index.json';
+  let archiveEntries=null,archiveError='',archiveBusy=false;
+  function archiveLang(code){const c=String(code||'').trim().toLowerCase();return trainerLanguages.some(([x])=>x===c)?c:null}
+  async function archiveFetch(path){
+    const url=new URL(path,location.href).href;
+    // Der Service Worker liefert Nicht-HTML-Dateien aus dem Cache. Online die alte Kopie vorher
+    // verwerfen, damit neue Listen auf dem Server sofort sichtbar sind; offline bleibt der Cache.
+    if(navigator.onLine&&window.caches){
+      try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('vokabeltrainer-pwa-')).map(async k=>(await caches.open(k)).delete(url)))}catch(e){}
+    }
+    const res=await fetch(url,{cache:'no-cache'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    return res
+  }
+  function parseArchiveIndex(data){
+    const raw=Array.isArray(data)?data:(data&&Array.isArray(data.lists)?data.lists:[]);
+    return raw.map(x=>typeof x==='string'?{file:x}:x)
+      .filter(x=>x&&typeof x.file==='string'&&x.file.trim()&&!/^[a-z][a-z0-9+.-]*:|^\/|(^|\/)\.\.(\/|$)/i.test(x.file.trim()))
+      .map(x=>{const file=x.file.trim();return {file,title:String(x.title||x.name||file.replace(/^.*\//,'').replace(/\.[^.]+$/,'')).trim(),description:String(x.description||'').trim(),count:Number(x.count)||0,foreignLanguage:archiveLang(x.foreignLanguage),nativeLanguage:archiveLang(x.nativeLanguage)}})
+  }
+  async function loadArchiveIndex(){
+    archiveEntries=null;archiveError='';renderArchivePanel();
+    try{archiveEntries=parseArchiveIndex(await (await archiveFetch(ARCHIVE_INDEX)).json())}
+    catch(e){archiveEntries=[];archiveError=e.message||String(e)}
+    renderArchivePanel()
+  }
+  async function loadArchiveWords(entry){
+    const res=await archiveFetch(ARCHIVE_DIR+entry.file.split('/').map(encodeURIComponent).join('/'));
+    if(/\.json$/i.test(entry.file)){
+      const data=await res.json();
+      const list=Array.isArray(data)?data:(data&&Array.isArray(data.words)?data.words:null);
+      if(!list)throw new Error('NO_VOCAB_ROWS');
+      const imported=list.map(x=>Array.isArray(x)?{word:x[0],translation:x[1],hint:x[2]}:x)
+        .filter(x=>x&&String(x.word??'').trim())
+        .map(x=>normalize({word:String(x.word).trim(),translation:String(x.translation??'').trim(),hint:String(x.hint??'').trim()}));
+      if(!imported.length)throw new Error('NO_VOCAB_ROWS');
+      return {imported,detectedForeign:archiveLang(data&&data.foreignLanguage),detectedNative:archiveLang(data&&data.nativeLanguage)}
+    }
+    return parseVocabWorkbook(await res.arrayBuffer())
+  }
+  // Archivlisten starten immer ohne Lernstand
+  function freshArchiveWord(w){const now=Date.now();return {...w,index:0,timestamp:now-1000,index2:0,timestamp2:now-1000,tested:false,created:now}}
+  async function importArchiveEntry(entry){
+    if(archiveBusy)return;
+    archiveBusy=true;
+    const status=$('archiveStatus'),target=($('archiveTarget')||{}).value||'new';
+    document.querySelectorAll('.archive-item button').forEach(b=>b.disabled=true);
+    if(status)status.textContent=t('archive.importing');
+    let message='';
+    try{
+      const r=await loadArchiveWords(entry);
+      const imported=r.imported.map(freshArchiveWord);
+      const foreign=entry.foreignLanguage||r.detectedForeign,native=entry.nativeLanguage||r.detectedNative;
+      if(target==='current'){
+        const wasEmpty=!words.length;
+        const key=w=>(String(w.word).trim()+'\u0000'+String(w.translation).trim()).toLocaleLowerCase();
+        const have=new Set(words.map(key));
+        const fresh=imported.filter(w=>{const k=key(w);if(have.has(k))return false;have.add(k);return true});
+        words=words.concat(fresh);
+        practiceWord=null;buildPracticeOrder();testWord=null;buildTestOrder();
+        if(wasEmpty)applyDetectedLanguages(foreign,native);
+        save();
+        message=t('archive.done_current',{count:fresh.length,skipped:imported.length-fresh.length})
+      }else{
+        persistActiveCollection();
+        const base=entry.title||t('collection.add');let name=base,n=2;
+        while(collectionStore.lists.some(x=>x.name.toLocaleLowerCase()===name.toLocaleLowerCase()))name=base+' ('+(n++)+')';
+        const item={id:newCollectionId(),name,words:imported,foreignLanguage:foreign||settings.foreignLanguage||'de',nativeLanguage:native||settings.nativeLanguage||'de'};
+        collectionStore.lists.push(item);
+        selectCollection(item.id);
+        message=t('archive.done_new',{name,count:imported.length})
+      }
+      closeArchivePanel();
+      $('entryStatus').textContent=message
+    }catch(err){
+      const key={XLSX_LIBRARY:'import.error_library',EMPTY_FILE:'import.error_empty_file',NO_VOCAB_ROWS:'import.error_no_rows'}[err.message];
+      const msg=key?t('import.error_prefix')+' '+t(key):t('import.error_generic',{details:err.message});
+      const s=$('archiveStatus');if(s)s.textContent=msg;
+      document.querySelectorAll('.archive-item button').forEach(b=>b.disabled=false)
+    }finally{archiveBusy=false}
+  }
+  function renderArchivePanel(){
+    const panel=$('archivePanel');if(!panel||panel.hidden)return;
+    const keepTarget=($('archiveTarget')||{}).value||'new';
+    panel.innerHTML='';
+    const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+    const head=el('div','archive-head');head.appendChild(el('h3','',t('archive.heading')));
+    const close=el('button','archive-close','✕');close.type='button';close.title=t('archive.close');close.setAttribute('aria-label',t('archive.close'));close.onclick=closeArchivePanel;
+    head.appendChild(close);panel.appendChild(head);
+    const status=el('p','status');status.id='archiveStatus';status.setAttribute('aria-live','polite');
+    if(archiveEntries===null){status.textContent=t('archive.loading');panel.appendChild(status);return}
+    if(archiveError){status.textContent=t('archive.error_load',{details:archiveError});panel.appendChild(status);return}
+    if(!archiveEntries.length){status.textContent=t('archive.empty');panel.appendChild(status);return}
+    const row=el('label','archive-target');row.appendChild(el('span','',t('archive.target_label')));
+    const sel=document.createElement('select');sel.id='archiveTarget';
+    [['new','archive.target_new'],['current','archive.target_current']].forEach(([v,k])=>{const o=document.createElement('option');o.value=v;o.textContent=k==='archive.target_current'?t(k)+' ('+activeCollection.name+')':t(k);sel.appendChild(o)});
+    sel.value=keepTarget;row.appendChild(sel);panel.appendChild(row);
+    const ul=el('ul','archive-list');
+    archiveEntries.forEach(entry=>{
+      const li=el('li','archive-item'),info=el('div','archive-info');
+      info.appendChild(el('div','archive-title',entry.title));
+      const meta=[];
+      if(entry.foreignLanguage||entry.nativeLanguage)meta.push((entry.foreignLanguage?languageFlag(entry.foreignLanguage)+' '+t('language.name.'+entry.foreignLanguage):'?')+' → '+(entry.nativeLanguage?languageFlag(entry.nativeLanguage)+' '+t('language.name.'+entry.nativeLanguage):'?'));
+      if(entry.count)meta.push(t('archive.count',{count:entry.count}));
+      if(meta.length)info.appendChild(el('div','archive-meta',meta.join(' · ')));
+      if(entry.description)info.appendChild(el('div','archive-meta',entry.description));
+      const b=el('button','primary',t('archive.import'));b.type='button';b.disabled=archiveBusy;b.onclick=()=>importArchiveEntry(entry);
+      li.appendChild(info);li.appendChild(b);ul.appendChild(li)
+    });
+    panel.appendChild(ul);panel.appendChild(status)
+  }
+  function closeArchivePanel(){const p=$('archivePanel');if(p){p.hidden=true;p.innerHTML=''}$('archiveImport').setAttribute('aria-expanded','false')}
+  $('archiveImport').addEventListener('click',()=>{
+    const p=$('archivePanel');
+    if(!p.hidden){closeArchivePanel();return}
+    p.hidden=false;$('archiveImport').setAttribute('aria-expanded','true');
+    loadArchiveIndex()
+  });
+  if($('uiLanguage'))$('uiLanguage').addEventListener('change',renderArchivePanel);
+  // END Archiv-Import
   $('resetProgress').onclick=()=>{
     if(!confirm(t('settings.confirm_reset_progress')))return;
     words.forEach(w=>{
@@ -2109,6 +2597,22 @@ const UI_TEXTS = {
     "result.streak": "{count}× in Folge gewusst",
     "result.again": "Wird bald noch einmal abgefragt",
     "result.tap_continue": "Tippen zum Weitermachen",
+    "archive.button": "Import aus Archiv",
+    "archive.heading": "Vokabellisten aus dem Archiv",
+    "archive.close": "Schließen",
+    "archive.loading": "Archiv wird geladen …",
+    "archive.empty": "Im Archiv sind noch keine Listen.",
+    "archive.error_load": "Das Archiv konnte nicht geladen werden ({details}).",
+    "archive.target_label": "Importieren in:",
+    "archive.target_new": "eine neue Liste",
+    "archive.target_current": "die aktuelle Liste",
+    "archive.import": "Importieren",
+    "archive.count": "{count} Vokabeln",
+    "archive.importing": "Liste wird importiert …",
+    "archive.done_new": "Neue Liste „{name}“ mit {count} Vokabeln angelegt.",
+    "archive.done_current": "{count} Vokabeln übernommen, {skipped} waren schon vorhanden.",
+    "plural.label": "Plural:",
+    "plural.none": "kein Plural",
     "practice.retry": "Wird erneut geübt.",
     "practice.show_hint": "Hinweis anzeigen",
     "practice.show_solution": "Lösung anzeigen",
@@ -2283,6 +2787,22 @@ const UI_TEXTS = {
     "result.streak": "Known {count}× in a row",
     "result.again": "Will be asked again soon",
     "result.tap_continue": "Tap to continue",
+    "archive.button": "Import from archive",
+    "archive.heading": "Vocabulary lists from the archive",
+    "archive.close": "Close",
+    "archive.loading": "Loading archive …",
+    "archive.empty": "There are no lists in the archive yet.",
+    "archive.error_load": "The archive could not be loaded ({details}).",
+    "archive.target_label": "Import into:",
+    "archive.target_new": "a new list",
+    "archive.target_current": "the current list",
+    "archive.import": "Import",
+    "archive.count": "{count} words",
+    "archive.importing": "Importing list …",
+    "archive.done_new": "Created new list “{name}” with {count} words.",
+    "archive.done_current": "{count} words added, {skipped} were already there.",
+    "plural.label": "Plural:",
+    "plural.none": "no plural",
     "practice.retry": "Will be practiced again.",
     "practice.show_hint": "Show hint",
     "practice.show_solution": "Show answer",
@@ -2457,6 +2977,22 @@ const UI_TEXTS = {
     "result.streak": "Acertada {count}× seguidas",
     "result.again": "Se volverá a preguntar pronto",
     "result.tap_continue": "Toca para continuar",
+    "archive.button": "Importar del archivo",
+    "archive.heading": "Listas de vocabulario del archivo",
+    "archive.close": "Cerrar",
+    "archive.loading": "Cargando el archivo …",
+    "archive.empty": "Todavía no hay listas en el archivo.",
+    "archive.error_load": "No se pudo cargar el archivo ({details}).",
+    "archive.target_label": "Importar en:",
+    "archive.target_new": "una lista nueva",
+    "archive.target_current": "la lista actual",
+    "archive.import": "Importar",
+    "archive.count": "{count} palabras",
+    "archive.importing": "Importando la lista …",
+    "archive.done_new": "Se creó la lista nueva «{name}» con {count} palabras.",
+    "archive.done_current": "Se añadieron {count} palabras; {skipped} ya existían.",
+    "plural.label": "Plural:",
+    "plural.none": "sin plural",
     "practice.retry": "Se volverá a practicar.",
     "practice.show_hint": "Mostrar pista",
     "practice.show_solution": "Mostrar solución",
@@ -2631,6 +3167,22 @@ const UI_TEXTS = {
     "result.streak": "Знано {count}× подряд",
     "result.again": "Скоро будет спрошено снова",
     "result.tap_continue": "Нажмите, чтобы продолжить",
+    "archive.button": "Импорт из архива",
+    "archive.heading": "Списки слов из архива",
+    "archive.close": "Закрыть",
+    "archive.loading": "Загрузка архива …",
+    "archive.empty": "В архиве пока нет списков.",
+    "archive.error_load": "Не удалось загрузить архив ({details}).",
+    "archive.target_label": "Импортировать в:",
+    "archive.target_new": "новый список",
+    "archive.target_current": "текущий список",
+    "archive.import": "Импортировать",
+    "archive.count": "Слов: {count}",
+    "archive.importing": "Импорт списка …",
+    "archive.done_new": "Создан новый список «{name}», слов: {count}.",
+    "archive.done_current": "Добавлено слов: {count}, уже были в списке: {skipped}.",
+    "plural.label": "Мн. ч.:",
+    "plural.none": "нет мн. ч.",
     "practice.retry": "Будет повторено ещё раз.",
     "practice.show_hint": "Показать подсказку",
     "practice.show_solution": "Показать ответ",
@@ -2805,6 +3357,22 @@ const UI_TEXTS = {
     "result.streak": "已连续答对 {count} 次",
     "result.again": "稍后会再次提问",
     "result.tap_continue": "点击继续",
+    "archive.button": "从档案导入",
+    "archive.heading": "档案中的词汇表",
+    "archive.close": "关闭",
+    "archive.loading": "正在加载档案 …",
+    "archive.empty": "档案中还没有词汇表。",
+    "archive.error_load": "无法加载档案（{details}）。",
+    "archive.target_label": "导入到：",
+    "archive.target_new": "新列表",
+    "archive.target_current": "当前列表",
+    "archive.import": "导入",
+    "archive.count": "{count} 个词汇",
+    "archive.importing": "正在导入列表 …",
+    "archive.done_new": "已创建新列表“{name}”，共 {count} 个词汇。",
+    "archive.done_current": "已添加 {count} 个词汇，{skipped} 个已存在。",
+    "plural.label": "复数：",
+    "plural.none": "无复数",
     "practice.retry": "将再次练习。",
     "practice.show_hint": "显示提示",
     "practice.show_solution": "显示答案",
@@ -2979,6 +3547,22 @@ const UI_TEXTS = {
     "result.streak": "{count}回連続で正解",
     "result.again": "まもなく再出題されます",
     "result.tap_continue": "タップして続ける",
+    "archive.button": "アーカイブから読み込む",
+    "archive.heading": "アーカイブの単語リスト",
+    "archive.close": "閉じる",
+    "archive.loading": "アーカイブを読み込み中 …",
+    "archive.empty": "アーカイブにはまだリストがありません。",
+    "archive.error_load": "アーカイブを読み込めませんでした（{details}）。",
+    "archive.target_label": "読み込み先：",
+    "archive.target_new": "新しいリスト",
+    "archive.target_current": "現在のリスト",
+    "archive.import": "読み込む",
+    "archive.count": "{count} 語",
+    "archive.importing": "リストを読み込み中 …",
+    "archive.done_new": "新しいリスト「{name}」を作成しました（{count} 語）。",
+    "archive.done_current": "{count} 語を追加しました。{skipped} 語は既にありました。",
+    "plural.label": "複数形：",
+    "plural.none": "複数形なし",
     "practice.retry": "もう一度練習します。",
     "practice.show_hint": "ヒントを表示",
     "practice.show_solution": "答えを表示",
@@ -3153,6 +3737,22 @@ const UI_TEXTS = {
     "result.streak": "Sue {count}× de suite",
     "result.again": "Sera reposée bientôt",
     "result.tap_continue": "Touchez pour continuer",
+    "archive.button": "Importer depuis l’archive",
+    "archive.heading": "Listes de vocabulaire de l’archive",
+    "archive.close": "Fermer",
+    "archive.loading": "Chargement de l’archive …",
+    "archive.empty": "L’archive ne contient encore aucune liste.",
+    "archive.error_load": "Impossible de charger l’archive ({details}).",
+    "archive.target_label": "Importer dans :",
+    "archive.target_new": "une nouvelle liste",
+    "archive.target_current": "la liste actuelle",
+    "archive.import": "Importer",
+    "archive.count": "{count} mots",
+    "archive.importing": "Importation de la liste …",
+    "archive.done_new": "Nouvelle liste « {name} » créée avec {count} mots.",
+    "archive.done_current": "{count} mots ajoutés, {skipped} existaient déjà.",
+    "plural.label": "Pluriel :",
+    "plural.none": "pas de pluriel",
     "practice.retry": "Sera révisé à nouveau.",
     "practice.show_hint": "Afficher l’indice",
     "practice.show_solution": "Afficher la réponse",
@@ -3327,6 +3927,22 @@ const UI_TEXTS = {
     "result.streak": "Saputa {count}× di fila",
     "result.again": "Verrà richiesta di nuovo a breve",
     "result.tap_continue": "Tocca per continuare",
+    "archive.button": "Importa dall’archivio",
+    "archive.heading": "Liste di vocaboli dall’archivio",
+    "archive.close": "Chiudi",
+    "archive.loading": "Caricamento dell’archivio …",
+    "archive.empty": "Nell’archivio non ci sono ancora liste.",
+    "archive.error_load": "Impossibile caricare l’archivio ({details}).",
+    "archive.target_label": "Importa in:",
+    "archive.target_new": "una nuova lista",
+    "archive.target_current": "la lista attuale",
+    "archive.import": "Importa",
+    "archive.count": "{count} vocaboli",
+    "archive.importing": "Importazione della lista …",
+    "archive.done_new": "Creata la nuova lista «{name}» con {count} vocaboli.",
+    "archive.done_current": "{count} vocaboli aggiunti, {skipped} erano già presenti.",
+    "plural.label": "Plurale:",
+    "plural.none": "nessun plurale",
     "practice.retry": "Verrà ripassato di nuovo.",
     "practice.show_hint": "Mostra suggerimento",
     "practice.show_solution": "Mostra risposta",
@@ -3501,6 +4117,22 @@ const UI_TEXTS = {
     "result.streak": "Знано {count}× поспіль",
     "result.again": "Скоро буде запитано знову",
     "result.tap_continue": "Торкніться, щоб продовжити",
+    "archive.button": "Імпорт з архіву",
+    "archive.heading": "Списки слів з архіву",
+    "archive.close": "Закрити",
+    "archive.loading": "Завантаження архіву …",
+    "archive.empty": "В архіві ще немає списків.",
+    "archive.error_load": "Не вдалося завантажити архів ({details}).",
+    "archive.target_label": "Імпортувати до:",
+    "archive.target_new": "нового списку",
+    "archive.target_current": "поточного списку",
+    "archive.import": "Імпортувати",
+    "archive.count": "Слів: {count}",
+    "archive.importing": "Імпорт списку …",
+    "archive.done_new": "Створено новий список «{name}», слів: {count}.",
+    "archive.done_current": "Додано слів: {count}, вже були у списку: {skipped}.",
+    "plural.label": "Множина:",
+    "plural.none": "немає множини",
     "practice.retry": "Буде повторено ще раз.",
     "practice.show_hint": "Показати підказку",
     "practice.show_solution": "Показати відповідь",
@@ -3675,6 +4307,22 @@ const UI_TEXTS = {
     "result.streak": "أُجيبت صحيحًا {count} مرات متتالية",
     "result.again": "ستُسأل مجددًا قريبًا",
     "result.tap_continue": "اضغط للمتابعة",
+    "archive.button": "استيراد من الأرشيف",
+    "archive.heading": "قوائم المفردات من الأرشيف",
+    "archive.close": "إغلاق",
+    "archive.loading": "جارٍ تحميل الأرشيف …",
+    "archive.empty": "لا توجد قوائم في الأرشيف بعد.",
+    "archive.error_load": "تعذّر تحميل الأرشيف ({details}).",
+    "archive.target_label": "الاستيراد إلى:",
+    "archive.target_new": "قائمة جديدة",
+    "archive.target_current": "القائمة الحالية",
+    "archive.import": "استيراد",
+    "archive.count": "{count} كلمة",
+    "archive.importing": "جارٍ استيراد القائمة …",
+    "archive.done_new": "تم إنشاء قائمة جديدة «{name}» تحتوي على {count} كلمة.",
+    "archive.done_current": "تمت إضافة {count} كلمة، و{skipped} كانت موجودة مسبقًا.",
+    "plural.label": "الجمع:",
+    "plural.none": "لا جمع",
     "practice.retry": "ستتم مراجعته مرة أخرى.",
     "practice.show_hint": "إظهار التلميح",
     "practice.show_solution": "إظهار الإجابة",
@@ -3849,6 +4497,22 @@ const UI_TEXTS = {
     "result.streak": "Üst üste {count}× bilindi",
     "result.again": "Yakında tekrar sorulacak",
     "result.tap_continue": "Devam etmek için dokunun",
+    "archive.button": "Arşivden içe aktar",
+    "archive.heading": "Arşivdeki kelime listeleri",
+    "archive.close": "Kapat",
+    "archive.loading": "Arşiv yükleniyor …",
+    "archive.empty": "Arşivde henüz liste yok.",
+    "archive.error_load": "Arşiv yüklenemedi ({details}).",
+    "archive.target_label": "Şuraya aktar:",
+    "archive.target_new": "yeni bir liste",
+    "archive.target_current": "mevcut liste",
+    "archive.import": "İçe aktar",
+    "archive.count": "{count} kelime",
+    "archive.importing": "Liste içe aktarılıyor …",
+    "archive.done_new": "{count} kelimelik yeni “{name}” listesi oluşturuldu.",
+    "archive.done_current": "{count} kelime eklendi, {skipped} kelime zaten vardı.",
+    "plural.label": "Çoğul:",
+    "plural.none": "çoğulu yok",
     "practice.retry": "Yeniden çalışılacak.",
     "practice.show_hint": "İpucunu göster",
     "practice.show_solution": "Yanıtı göster",
@@ -4023,6 +4687,22 @@ const UI_TEXTS = {
     "result.streak": "Znane {count}× z rzędu",
     "result.again": "Wkrótce pojawi się ponownie",
     "result.tap_continue": "Stuknij, aby kontynuować",
+    "archive.button": "Import z archiwum",
+    "archive.heading": "Listy słówek z archiwum",
+    "archive.close": "Zamknij",
+    "archive.loading": "Wczytywanie archiwum …",
+    "archive.empty": "W archiwum nie ma jeszcze list.",
+    "archive.error_load": "Nie udało się wczytać archiwum ({details}).",
+    "archive.target_label": "Importuj do:",
+    "archive.target_new": "nowej listy",
+    "archive.target_current": "bieżącej listy",
+    "archive.import": "Importuj",
+    "archive.count": "Słówek: {count}",
+    "archive.importing": "Importowanie listy …",
+    "archive.done_new": "Utworzono nową listę „{name}” ({count} słówek).",
+    "archive.done_current": "Dodano słówek: {count}, już istniało: {skipped}.",
+    "plural.label": "Liczba mnoga:",
+    "plural.none": "brak liczby mnogiej",
     "practice.retry": "Zostanie przećwiczone ponownie.",
     "practice.show_hint": "Pokaż wskazówkę",
     "practice.show_solution": "Pokaż odpowiedź",
@@ -4197,6 +4877,22 @@ const UI_TEXTS = {
     "result.streak": "Σωστό {count}× στη σειρά",
     "result.again": "Θα ερωτηθεί ξανά σύντομα",
     "result.tap_continue": "Πατήστε για συνέχεια",
+    "archive.button": "Εισαγωγή από το αρχείο",
+    "archive.heading": "Λίστες λεξιλογίου από το αρχείο",
+    "archive.close": "Κλείσιμο",
+    "archive.loading": "Φόρτωση αρχείου …",
+    "archive.empty": "Δεν υπάρχουν ακόμη λίστες στο αρχείο.",
+    "archive.error_load": "Δεν ήταν δυνατή η φόρτωση του αρχείου ({details}).",
+    "archive.target_label": "Εισαγωγή σε:",
+    "archive.target_new": "νέα λίστα",
+    "archive.target_current": "την τρέχουσα λίστα",
+    "archive.import": "Εισαγωγή",
+    "archive.count": "{count} λέξεις",
+    "archive.importing": "Γίνεται εισαγωγή της λίστας …",
+    "archive.done_new": "Δημιουργήθηκε νέα λίστα «{name}» με {count} λέξεις.",
+    "archive.done_current": "Προστέθηκαν {count} λέξεις, {skipped} υπήρχαν ήδη.",
+    "plural.label": "Πληθυντικός:",
+    "plural.none": "χωρίς πληθυντικό",
     "practice.retry": "Θα επαναληφθεί.",
     "practice.show_hint": "Εμφάνιση υπόδειξης",
     "practice.show_solution": "Εμφάνιση απάντησης",
@@ -4384,7 +5080,7 @@ window.vocabT = function(id, values={}) {
     Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
   );
 };
-window.UI_TEXT_REFERENCED_IDS = ["list.edit_word", "list.edit_word_aria", "list.edit_save", "list.edit_cancel", "list.edit_saved", "list.search_placeholder", "list.search_count", "answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.languages_detected", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.multiple_choice", "result.next_due", "result.due_now", "result.streak", "result.again", "result.tap_continue", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "backup.confirm_restore", "backup.download", "backup.download_done", "backup.error_empty", "backup.error_generic", "backup.error_invalid", "backup.error_too_new", "backup.heading", "backup.help", "backup.restore", "backup.restore_done", "speech.error_unsupported", "speech.input_button", "speech.input_foreign_title", "speech.input_native_title", "speech.recording", "speech.input_unsupported", "speech.error_not_allowed", "speech.error_service_not_allowed", "speech.error_no_speech", "speech.error_audio_capture", "speech.error_failed", "speech.error_start", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
+window.UI_TEXT_REFERENCED_IDS = ["list.edit_word", "list.edit_word_aria", "list.edit_save", "list.edit_cancel", "list.edit_saved", "list.search_placeholder", "list.search_count", "answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.languages_detected", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.multiple_choice", "result.next_due", "result.due_now", "result.streak", "result.again", "result.tap_continue", "archive.button", "archive.heading", "archive.close", "archive.loading", "archive.empty", "archive.error_load", "archive.target_label", "archive.target_new", "archive.target_current", "archive.import", "archive.count", "archive.importing", "archive.done_new", "archive.done_current", "plural.label", "plural.none", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "backup.confirm_restore", "backup.download", "backup.download_done", "backup.error_empty", "backup.error_generic", "backup.error_invalid", "backup.error_too_new", "backup.heading", "backup.help", "backup.restore", "backup.restore_done", "speech.error_unsupported", "speech.input_button", "speech.input_foreign_title", "speech.input_native_title", "speech.recording", "speech.input_unsupported", "speech.error_not_allowed", "speech.error_service_not_allowed", "speech.error_no_speech", "speech.error_audio_capture", "speech.error_failed", "speech.error_start", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
 window.vocabUiAudit = function() {
   const ids = Object.keys(UI_TEXTS.de);
   const missingTranslations = {};
@@ -4434,6 +5130,7 @@ window.dispatchEvent(new Event('vocab-ui-texts-ready'));
 <div class="result-overlay" id="resultOverlay" hidden="" data-no-translate="" role="dialog" aria-live="assertive">
  <div class="result-title" id="resultTitle"></div>
  <div class="result-foreign" id="resultForeign"></div>
+ <div class="result-plural" id="resultPlural" hidden=""></div>
  <div class="result-native" id="resultNative"></div>
  <div class="result-info" id="resultInfo"></div>
  <div class="result-tap" id="resultTap"></div>
