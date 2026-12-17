@@ -259,6 +259,7 @@ th {
 .practice-options {
     margin:8px 0 14px;
 }
+label.mirror-option{margin-bottom:0}
 
 .grade-actions {
     margin-top:14px;
@@ -276,6 +277,17 @@ th {
 .choice-actions button:disabled{opacity:.4;cursor:default;background:#dce4ef;color:#6b7584}
 .choice-actions button.choice-right,.choice-actions button.choice-right:disabled{opacity:1;background:#16803c;color:#fff;font-weight:700}
 label.mc-option{margin-top:-6px}
+/* [Ergebnis] große Einblendung nach Multiple Choice */
+.result-overlay{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;cursor:pointer;animation:resultIn .15s ease-out}
+.result-overlay[hidden]{display:none}
+.result-overlay.known{background:#16803c}
+.result-overlay.unknown{background:#b42318}
+.result-overlay .result-title{font-size:1.3rem;font-weight:700;opacity:.9;text-transform:uppercase;letter-spacing:.05em}
+.result-overlay .result-foreign{font-size:clamp(2.2rem,9vw,4.5rem);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.result-overlay .result-native{font-size:clamp(1.5rem,6vw,3rem);font-weight:600;line-height:1.15;overflow-wrap:anywhere;opacity:.95}
+.result-overlay .result-info{font-size:1.15rem;line-height:1.5;margin-top:8px}
+.result-overlay .result-tap{font-size:.9rem;opacity:.75;margin-top:10px}
+@keyframes resultIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 /* Datensicherung */
 .backup-box{margin-top:22px;padding-top:14px;border-top:1px solid rgba(127,127,127,.3)}
 .backup-box h3{margin:0 0 6px}
@@ -439,6 +451,10 @@ label.mc-option{margin-top:-6px}
     <h2>
      Üben
     </h2>
+    <label class="practice-options mirror-option">
+     <input id="mirrorPractice" class="mirror-toggle" type="checkbox"/>
+     Lernrichtung spiegeln (Muttersprache → Fremdsprache)
+    </label>
     <label class="practice-options">
      <input id="randomPractice" type="checkbox"/>
      Zufällige Reihenfolge aller fälligen Vokabeln
@@ -494,6 +510,10 @@ label.mc-option{margin-top:-6px}
       Test neu starten
      </button>
     </div>
+    <label>
+     <input id="mirrorTest" class="mirror-toggle" type="checkbox"/>
+     Lernrichtung spiegeln (Muttersprache → Fremdsprache)
+    </label>
     <label>
      <input id="randomTest" type="checkbox"/>
      Zufällige Reihenfolge
@@ -602,10 +622,6 @@ label.mc-option{margin-top:-6px}
     <p>
      Der Lernfortschritt wird lokal in diesem Browser gespeichert.
     </p>
-    <label>
-     <input id="mirrorDirection" type="checkbox"/>
-     Lernrichtung spiegeln (Muttersprache → Fremdsprache)
-    </label>
     <div class="actions">
      <button id="resetProgress">
       Gesamten Lernfortschritt zurücksetzen
@@ -653,11 +669,16 @@ label.mc-option{margin-top:-6px}
   if(!['word','answer','hint','index','timestamp'].includes(settings.sort)){settings.sort='timestamp';settings.sortDesc=true;}
   function loadSettings(){
     const defaults={
-      sort:'timestamp',sortDesc:true,randomTest:false,randomPractice:false,mcPractice:false,mcTest:false,mirrorDirection:false,uiLanguage:'de',foreignLanguage:'de',nativeLanguage:'de'
+      sort:'timestamp',sortDesc:true,randomTest:true,randomPractice:true,mcPractice:true,mcTest:true,mirrorDirection:true,optionsDefaultsV2:true,uiLanguage:'de',foreignLanguage:'de',nativeLanguage:'de'
     }
     ;
     try{
       const stored=JSON.parse(localStorage.getItem(SET_KEY)||'{}');
+      // [Ergebnis] Spiegeln, Zufall und Multiple Choice einmalig einschalten (danach frei abwählbar)
+      if(!stored.optionsDefaultsV2){
+        Object.assign(stored,{randomTest:true,randomPractice:true,mcPractice:true,mcTest:true,mirrorDirection:true,optionsDefaultsV2:true});
+        try{localStorage.setItem(SET_KEY,JSON.stringify({...defaults,...stored}))}catch{}
+      }
       // [Gerätesprache] Erster Start: Oberflächensprache aus Browser/Gerät übernehmen und speichern
       if(!stored.uiLanguage){
         stored.uiLanguage=detectDeviceLanguage();
@@ -1172,6 +1193,24 @@ label.mc-option{margin-top:-6px}
     const art=articleOf(w);
     speakTrainer((art?art+' ':'')+w.word,settings.foreignLanguage||'de')
   }
+  // [Ergebnis] Große Einblendung nach dem Werten (nur Multiple Choice). Tippen oder Zeitablauf schließt.
+  let resultTimer=0;
+  // (Overlay steht am Ende von <body>, daher Ereignisse über document)
+  function resultOpen(){const o=$('resultOverlay');return !!o&&!o.hidden}
+  function hideResult(){clearTimeout(resultTimer);const o=$('resultOverlay');if(o)o.hidden=true}
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#resultOverlay'))hideResult()});
+  document.addEventListener('keydown',e=>{if(resultOpen()&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();hideResult()}});
+  function showResult(w,known,lines){
+    const art=articleOf(w);
+    $('resultOverlay').className='result-overlay '+(known?'known':'unknown');
+    $('resultTitle').textContent=(known?'✓ ':'✗ ')+t(known?'answer.known':'answer.unknown');
+    $('resultForeign').textContent=(art?art+' ':'')+w.word;
+    $('resultNative').textContent=w.translation;
+    $('resultInfo').replaceChildren(...lines.filter(Boolean).map(s=>{const d=document.createElement('div');d.textContent=s;return d}));
+    $('resultTap').textContent=t('result.tap_continue');
+    $('resultOverlay').hidden=false;
+    // nur durch Tippen schließen (Nutzerwunsch), kein Timer
+  }
   function gradePractice(known){
     if(!practiceWord||$('practiceSolution').hidden)return;
     const w=practiceWord;
@@ -1181,11 +1220,13 @@ label.mc-option{margin-top:-6px}
       const next=Math.min(idx(w)+1,100000),nextAt=Date.now()+BASE*Math.pow(2,next-1);
       setProgress(w,next,nextAt);
       message=t('practice.feedback.correct',{duration:formatDuration(nextAt-Date.now())});
+      if(mcOn('practice'))showResult(w,true,[t('result.next_due',{duration:formatDuration(nextAt-Date.now())}),t('result.streak',{count:next})]);
     }
     else{
       setProgress(w,0,Date.now());
       practiceOrder.push(w);
-      message=t('practice.feedback.retry')
+      message=t('practice.feedback.retry');
+      if(mcOn('practice'))showResult(w,false,[t('result.again')])
     }
     practiceWord=null;
     resetReveal('practice');
@@ -1255,6 +1296,10 @@ label.mc-option{margin-top:-6px}
     if(!known){
       setProgress(w,0,Date.now())
     }
+    if(mcOn('test')){
+      const due=ts(w)-Date.now(),streak=idx(w);
+      showResult(w,known,known?[due>0?t('result.next_due',{duration:formatDuration(due)}):t('result.due_now'),streak>0?t('result.streak',{count:streak}):'']:[t('result.again')])
+    }
     w.tested=true;
     testPos++;
     testWord=null;
@@ -1278,16 +1323,18 @@ label.mc-option{margin-top:-6px}
     save()
   }
   ;
-  $('mirrorDirection').checked=!!settings.mirrorDirection;
-  $('mirrorDirection').onchange=()=>{
-    settings.mirrorDirection=$('mirrorDirection').checked;
+  // [Ergebnis] Spiegeln in Üben und Testen: eine gemeinsame Einstellung, beide Boxen synchron
+  function syncMirrorBoxes(){document.querySelectorAll('.mirror-toggle').forEach(b=>b.checked=!!settings.mirrorDirection)}
+  syncMirrorBoxes();
+  document.querySelectorAll('.mirror-toggle').forEach(box=>box.onchange=()=>{
+    settings.mirrorDirection=box.checked;
+    syncMirrorBoxes();
     practiceWord=null;
     buildPracticeOrder();
     testWord=null;
     buildTestOrder();
     save()
-  }
-  ;
+  });
   // [MultipleChoice] Einstellung speichern wie die Zufalls-Option
   $('mcPractice').checked=!!settings.mcPractice;
   $('mcPractice').onchange=()=>{settings.mcPractice=$('mcPractice').checked;save()};
@@ -1567,7 +1614,42 @@ label.mc-option{margin-top:-6px}
     }catch(e){return []}
   }
   function headerKey(v){
-    return String(v??'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'')
+    return String(v??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
+  }
+  // [Sprach-Erkennung] Sprachnamen aus Kopfzeilen erkennen (alle UI-Sprachen, Eigenbezeichnungen, Kürzel)
+  function languageKey(v){
+    return String(v??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]/gu,'')
+  }
+  function languageAliases(){
+    const extra={de:['deutsch','german','hochdeutsch'],en:['englisch','english'],es:['spanisch','spanish','castellano'],ru:['russisch','russian'],zh:['chinesisch','chinese','mandarin','汉语','中文','普通话'],ja:['japanisch','japanese','日本語','にほんご'],fr:['franzosisch','french'],it:['italienisch','italian'],uk:['ukrainisch','ukrainian'],ar:['arabisch','arabic'],tr:['turkisch','turkish'],pl:['polnisch','polish'],el:['griechisch','greek']};
+    const list=[],catalogue=window.UI_TEXTS||{};
+    trainerLanguages.forEach(([code,label])=>{
+      const names=new Set([label.split(' ').slice(1).join(' '),...(extra[code]||[])]);
+      Object.values(catalogue).forEach(texts=>{const n=texts&&texts['language.name.'+code];if(n)names.add(n)});
+      names.forEach(n=>{const k=languageKey(n);if(k)list.push({code,key:k})});
+    });
+    return list.sort((a,b)=>b.key.length-a.key.length)
+  }
+  function detectHeaderLanguage(cell){
+    const k=languageKey(cell);
+    if(!k)return null;
+    const exact=trainerLanguages.find(([code])=>code===k);
+    if(exact)return exact[0];
+    const hit=languageAliases().find(a=>k.includes(a.key));
+    return hit?hit.code:null
+  }
+  function applyDetectedLanguages(foreign,native){
+    const oldF=settings.foreignLanguage||'de',oldN=settings.nativeLanguage||'de';
+    let f=foreign||oldF,n=native||oldN;
+    // Nur eine Seite erkannt und sie kollidiert mit der anderen: die andere Seite tauschen
+    if(f===n&&!(foreign&&native)){if(foreign)n=oldF;else f=oldN}
+    if(f===oldF&&n===oldN)return false;
+    settings.foreignLanguage=f;settings.nativeLanguage=n;
+    activeCollection.foreignLanguage=f;activeCollection.nativeLanguage=n;
+    const fp=$('foreignLanguage'),np=$('nativeLanguage');
+    if(fp)fp.value=f;if(np)np.value=n;
+    saveSettings();persistActiveCollection();updateEntryLanguageFlags();
+    return true
   }
   function parseStamp(v){
     if(v===''||v==null)return Date.now();
@@ -1604,7 +1686,7 @@ label.mc-option{margin-top:-6px}
       }
       const headers=rows[0].map(headerKey);
       const findHeader=patterns=>headers.findIndex(h=>patterns.some(p=>h.includes(p)));
-      const wi=findHeader(['fremdsprache','japanisch','vokabel','word']),ti=findHeader(['muttersprache','deutsch','ubersetzung','translation']),hi=findHeader(['aussprache','romaji','hinweis','artikel']);
+      const wi=findHeader(['fremdsprache','japanisch','vokabel','word']),ti=findHeader(['muttersprache','ubersetzung','translation']),hi=findHeader(['aussprache','romaji','hinweis','artikel']);
       const ii=findHeader(['losungsindexnormal','normalindex','losungsindex']);
       const si=findHeader(['zeitstempelnormal','normalzeitstempel','zeitstempel']);
       const i2=findHeader(['losungsindexgespiegelt','spiegelindex','index2']);
@@ -1612,14 +1694,18 @@ label.mc-option{margin-top:-6px}
       const testedI=findHeader(['getestet','tested']),createdI=findHeader(['erstellt','created']),extraI=findHeader(['zusatzdaten','extra']);
       const hasHeaders=tableHeaders.length>0||wi>=0||ti>=0||hi>=0;
       const col=(r,headerIndex,fallback)=>headerIndex>=0?r[headerIndex]:r[fallback];
+      // [Sprach-Erkennung] Spalten für Vokabel/Übersetzung festlegen (nie dieselbe Spalte doppelt)
+      const wordCol=wi>=0?wi:(ti===0?1:0),transCol=ti>=0?ti:(wordCol===1?0:1);
+      const detectedForeign=hasHeaders?detectHeaderLanguage(rows[0][wordCol]):null;
+      const detectedNative=hasHeaders?detectHeaderLanguage(rows[0][transCol]):null;
       let dataRows=hasHeaders?rows.slice(1):rows;
-      let imported=dataRows.filter(r=>String(col(r,wi,0)??'').trim()).map(r=>{
+      let imported=dataRows.filter(r=>String(r[wordCol]??'').trim()).map(r=>{
         let normalIndex=col(r,ii,3),normalStamp=col(r,si,4);
         let mirrorIndex=col(r,i2,hasHeaders?5:(r.length>=7?5:-1)),mirrorStamp=col(r,s2,hasHeaders?6:(r.length>=7?6:-1));
         let hint=col(r,hi,2);
         let extra=extraI>=0?r[extraI]:(hasHeaders?(r[7]??''):'');
         return normalize({
-          word:col(r,wi,0),translation:col(r,ti,1),hint,index:normalIndex===''?0:normalIndex,timestamp:parseStamp(normalStamp),index2:mirrorIndex===''||mirrorIndex==null?0:mirrorIndex,timestamp2:parseStamp(mirrorStamp),tested:!!Number(col(r,testedI,hasHeaders?7:5)||0),created:parseStamp(col(r,createdI,hasHeaders?8:6)),extra:extra?[String(extra)]:[]
+          word:r[wordCol],translation:r[transCol],hint,index:normalIndex===''?0:normalIndex,timestamp:parseStamp(normalStamp),index2:mirrorIndex===''||mirrorIndex==null?0:mirrorIndex,timestamp2:parseStamp(mirrorStamp),tested:!!Number(col(r,testedI,hasHeaders?7:5)||0),created:parseStamp(col(r,createdI,hasHeaders?8:6)),extra:extra?[String(extra)]:[]
         }
         )
       }
@@ -1630,7 +1716,14 @@ label.mc-option{margin-top:-6px}
       buildPracticeOrder();
       testWord=null;
       buildTestOrder();
-      $('entryStatus').textContent=t('import.success',{count:imported.length});
+      let importMessage=t('import.success',{count:imported.length});
+      if(applyDetectedLanguages(detectedForeign,detectedNative)){
+        const parts=[];
+        if(detectedForeign)parts.push(t('language.foreign')+': '+t('language.name.'+settings.foreignLanguage));
+        if(detectedNative)parts.push(t('language.native')+': '+t('language.name.'+settings.nativeLanguage));
+        importMessage+=' '+t('import.languages_detected',{languages:parts.join(', ')});
+      }
+      $('entryStatus').textContent=importMessage;
       save()
     }
     catch(err){
@@ -1819,7 +1912,7 @@ label.mc-option{margin-top:-6px}
     $('randomTest').checked=!!settings.randomTest;
     $('mcPractice').checked=!!settings.mcPractice;
     $('mcTest').checked=!!settings.mcTest;
-    $('mirrorDirection').checked=!!settings.mirrorDirection;
+    syncMirrorBoxes();
     const picker=$('uiLanguage'); if(picker) picker.value=settings.uiLanguage||'de';
     buildPracticeOrder();
     buildTestOrder();
@@ -1952,6 +2045,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Keine Vokabelzeilen erkannt. Bitte Spalten 1 und 2 prüfen.",
     "import.error_prefix": "Import fehlgeschlagen:",
     "import.success": "{count} Vokabeln importiert.",
+    "import.languages_detected": "Sprache aus der Kopfzeile übernommen: {languages}.",
     "import.success_suffix": "Vokabeln importiert.",
     "language.foreign": "Fremdsprache",
     "language.name.ar": "Arabisch",
@@ -2010,6 +2104,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Noch keine fälligen Vokabeln",
     "practice.random_due": "Zufällige Reihenfolge aller fälligen Vokabeln",
     "practice.multiple_choice": "Multiple Choice",
+    "result.next_due": "Nächste Abfrage in {duration}",
+    "result.due_now": "Jetzt wieder fällig",
+    "result.streak": "{count}× in Folge gewusst",
+    "result.again": "Wird bald noch einmal abgefragt",
+    "result.tap_continue": "Tippen zum Weitermachen",
     "practice.retry": "Wird erneut geübt.",
     "practice.show_hint": "Hinweis anzeigen",
     "practice.show_solution": "Lösung anzeigen",
@@ -2120,6 +2219,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "No vocabulary rows detected. Check columns 1 and 2.",
     "import.error_prefix": "Import failed:",
     "import.success": "{count} vocabulary items imported.",
+    "import.languages_detected": "Language taken from the header row: {languages}.",
     "import.success_suffix": "vocabulary items imported.",
     "language.foreign": "Foreign language",
     "language.name.ar": "Arabic",
@@ -2178,6 +2278,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "No vocabulary due yet",
     "practice.random_due": "Random order for all due words",
     "practice.multiple_choice": "Multiple choice",
+    "result.next_due": "Next review in {duration}",
+    "result.due_now": "Due for review now",
+    "result.streak": "Known {count}× in a row",
+    "result.again": "Will be asked again soon",
+    "result.tap_continue": "Tap to continue",
     "practice.retry": "Will be practiced again.",
     "practice.show_hint": "Show hint",
     "practice.show_solution": "Show answer",
@@ -2288,6 +2393,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "No se detectaron vocablos. Comprueba las columnas 1 y 2.",
     "import.error_prefix": "Error de importación:",
     "import.success": "Se importaron {count} vocablos.",
+    "import.languages_detected": "Idioma tomado de la fila de encabezado: {languages}.",
     "import.success_suffix": "palabras importadas.",
     "language.foreign": "Idioma extranjero",
     "language.name.ar": "Árabe",
@@ -2346,6 +2452,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Aún no hay palabras pendientes",
     "practice.random_due": "Orden aleatorio de palabras pendientes",
     "practice.multiple_choice": "Opción múltiple",
+    "result.next_due": "Próxima repetición en {duration}",
+    "result.due_now": "Pendiente de repaso ahora",
+    "result.streak": "Acertada {count}× seguidas",
+    "result.again": "Se volverá a preguntar pronto",
+    "result.tap_continue": "Toca para continuar",
     "practice.retry": "Se volverá a practicar.",
     "practice.show_hint": "Mostrar pista",
     "practice.show_solution": "Mostrar solución",
@@ -2456,6 +2567,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Не найдены строки слов. Проверьте столбцы 1 и 2.",
     "import.error_prefix": "Ошибка импорта:",
     "import.success": "Импортировано слов: {count}.",
+    "import.languages_detected": "Язык взят из строки заголовка: {languages}.",
     "import.success_suffix": "слов импортировано.",
     "language.foreign": "Иностранный язык",
     "language.name.ar": "Арабский",
@@ -2514,6 +2626,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Пока нет слов к повторению",
     "practice.random_due": "Случайный порядок всех слов к повторению",
     "practice.multiple_choice": "Выбор из вариантов",
+    "result.next_due": "Следующее повторение через {duration}",
+    "result.due_now": "Пора повторить сейчас",
+    "result.streak": "Знано {count}× подряд",
+    "result.again": "Скоро будет спрошено снова",
+    "result.tap_continue": "Нажмите, чтобы продолжить",
     "practice.retry": "Будет повторено ещё раз.",
     "practice.show_hint": "Показать подсказку",
     "practice.show_solution": "Показать ответ",
@@ -2624,6 +2741,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "未识别到词汇行。请检查第 1、2 列。",
     "import.error_prefix": "导入失败：",
     "import.success": "已导入 {count} 个词汇。",
+    "import.languages_detected": "已根据表头设置语言：{languages}。",
     "import.success_suffix": "个词汇已导入。",
     "language.foreign": "外语",
     "language.name.ar": "阿拉伯语",
@@ -2682,6 +2800,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "暂无到期词汇",
     "practice.random_due": "所有到期词随机排序",
     "practice.multiple_choice": "选择题模式",
+    "result.next_due": "下次复习：{duration}后",
+    "result.due_now": "现在需要复习",
+    "result.streak": "已连续答对 {count} 次",
+    "result.again": "稍后会再次提问",
+    "result.tap_continue": "点击继续",
     "practice.retry": "将再次练习。",
     "practice.show_hint": "显示提示",
     "practice.show_solution": "显示答案",
@@ -2792,6 +2915,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "単語の行が見つかりません。1列目と2列目を確認してください。",
     "import.error_prefix": "インポート失敗：",
     "import.success": "{count} 語をインポートしました。",
+    "import.languages_detected": "見出し行から言語を設定しました：{languages}。",
     "import.success_suffix": "語をインポートしました。",
     "language.foreign": "外国語",
     "language.name.ar": "アラビア語",
@@ -2850,6 +2974,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "まだ復習する単語はありません",
     "practice.random_due": "期限の単語をランダムに出題",
     "practice.multiple_choice": "選択式",
+    "result.next_due": "次の出題まで {duration}",
+    "result.due_now": "今すぐ復習対象",
+    "result.streak": "{count}回連続で正解",
+    "result.again": "まもなく再出題されます",
+    "result.tap_continue": "タップして続ける",
     "practice.retry": "もう一度練習します。",
     "practice.show_hint": "ヒントを表示",
     "practice.show_solution": "答えを表示",
@@ -2960,6 +3089,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Aucun vocabulaire détecté. Vérifiez les colonnes 1 et 2.",
     "import.error_prefix": "Échec de l’importation :",
     "import.success": "{count} mots importés.",
+    "import.languages_detected": "Langue reprise de la ligne d'en-tête : {languages}.",
     "import.success_suffix": "mots importés.",
     "language.foreign": "Langue étrangère",
     "language.name.ar": "Arabe",
@@ -3018,6 +3148,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Aucun mot à réviser pour le moment",
     "practice.random_due": "Ordre aléatoire des mots à réviser",
     "practice.multiple_choice": "Choix multiple",
+    "result.next_due": "Prochaine révision dans {duration}",
+    "result.due_now": "À réviser maintenant",
+    "result.streak": "Sue {count}× de suite",
+    "result.again": "Sera reposée bientôt",
+    "result.tap_continue": "Touchez pour continuer",
     "practice.retry": "Sera révisé à nouveau.",
     "practice.show_hint": "Afficher l’indice",
     "practice.show_solution": "Afficher la réponse",
@@ -3128,6 +3263,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Nessuna voce rilevata. Controlla le colonne 1 e 2.",
     "import.error_prefix": "Importazione non riuscita:",
     "import.success": "Importate {count} vocaboli.",
+    "import.languages_detected": "Lingua presa dalla riga d'intestazione: {languages}.",
     "import.success_suffix": "vocaboli importati.",
     "language.foreign": "Lingua straniera",
     "language.name.ar": "Arabo",
@@ -3186,6 +3322,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Nessun vocabolo da ripassare",
     "practice.random_due": "Ordine casuale delle parole da ripassare",
     "practice.multiple_choice": "Scelta multipla",
+    "result.next_due": "Prossimo ripasso tra {duration}",
+    "result.due_now": "Da ripassare ora",
+    "result.streak": "Saputa {count}× di fila",
+    "result.again": "Verrà richiesta di nuovo a breve",
+    "result.tap_continue": "Tocca per continuare",
     "practice.retry": "Verrà ripassato di nuovo.",
     "practice.show_hint": "Mostra suggerimento",
     "practice.show_solution": "Mostra risposta",
@@ -3296,6 +3437,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Не знайдено рядків слів. Перевірте стовпці 1 і 2.",
     "import.error_prefix": "Помилка імпорту:",
     "import.success": "Імпортовано слів: {count}.",
+    "import.languages_detected": "Мову взято з рядка заголовка: {languages}.",
     "import.success_suffix": "слів імпортовано.",
     "language.foreign": "Іноземна мова",
     "language.name.ar": "Арабська",
@@ -3354,6 +3496,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Поки немає слів до повторення",
     "practice.random_due": "Випадковий порядок усіх слів до повторення",
     "practice.multiple_choice": "Вибір із варіантів",
+    "result.next_due": "Наступне повторення через {duration}",
+    "result.due_now": "Час повторити зараз",
+    "result.streak": "Знано {count}× поспіль",
+    "result.again": "Скоро буде запитано знову",
+    "result.tap_continue": "Торкніться, щоб продовжити",
     "practice.retry": "Буде повторено ще раз.",
     "practice.show_hint": "Показати підказку",
     "practice.show_solution": "Показати відповідь",
@@ -3464,6 +3611,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "لم يتم العثور على صفوف مفردات. تحقق من العمودين 1 و2.",
     "import.error_prefix": "فشل الاستيراد:",
     "import.success": "تم استيراد {count} مفردة.",
+    "import.languages_detected": "تم أخذ اللغة من صف العناوين: {languages}.",
     "import.success_suffix": "مفردات مستوردة.",
     "language.foreign": "اللغة الأجنبية",
     "language.name.ar": "العربية",
@@ -3522,6 +3670,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "لا توجد مفردات مستحقة بعد",
     "practice.random_due": "ترتيب عشوائي لكل المفردات المستحقة",
     "practice.multiple_choice": "اختيار من متعدد",
+    "result.next_due": "المراجعة التالية بعد {duration}",
+    "result.due_now": "مستحقة للمراجعة الآن",
+    "result.streak": "أُجيبت صحيحًا {count} مرات متتالية",
+    "result.again": "ستُسأل مجددًا قريبًا",
+    "result.tap_continue": "اضغط للمتابعة",
     "practice.retry": "ستتم مراجعته مرة أخرى.",
     "practice.show_hint": "إظهار التلميح",
     "practice.show_solution": "إظهار الإجابة",
@@ -3632,6 +3785,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Kelime satırı bulunamadı. 1. ve 2. sütunları kontrol edin.",
     "import.error_prefix": "İçe aktarma başarısız:",
     "import.success": "{count} kelime içe aktarıldı.",
+    "import.languages_detected": "Dil başlık satırından alındı: {languages}.",
     "import.success_suffix": "kelime içe aktarıldı.",
     "language.foreign": "Yabancı dil",
     "language.name.ar": "Arapça",
@@ -3690,6 +3844,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Henüz zamanı gelen kelime yok",
     "practice.random_due": "Zamanı gelen tüm kelimelerin rastgele sırası",
     "practice.multiple_choice": "Çoktan seçmeli",
+    "result.next_due": "Sonraki tekrar: {duration} sonra",
+    "result.due_now": "Şimdi tekrar zamanı",
+    "result.streak": "Üst üste {count}× bilindi",
+    "result.again": "Yakında tekrar sorulacak",
+    "result.tap_continue": "Devam etmek için dokunun",
     "practice.retry": "Yeniden çalışılacak.",
     "practice.show_hint": "İpucunu göster",
     "practice.show_solution": "Yanıtı göster",
@@ -3800,6 +3959,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Nie znaleziono wierszy ze słownictwem. Sprawdź kolumny 1 i 2.",
     "import.error_prefix": "Import nie powiódł się:",
     "import.success": "Zaimportowano {count} słów.",
+    "import.languages_detected": "Język przejęty z wiersza nagłówka: {languages}.",
     "import.success_suffix": "słówek zaimportowano.",
     "language.foreign": "Język obcy",
     "language.name.ar": "Arabski",
@@ -3858,6 +4018,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Brak słówek do powtórki",
     "practice.random_due": "Losowa kolejność wszystkich słówek do powtórki",
     "practice.multiple_choice": "Test wyboru",
+    "result.next_due": "Następna powtórka za {duration}",
+    "result.due_now": "Do powtórki teraz",
+    "result.streak": "Znane {count}× z rzędu",
+    "result.again": "Wkrótce pojawi się ponownie",
+    "result.tap_continue": "Stuknij, aby kontynuować",
     "practice.retry": "Zostanie przećwiczone ponownie.",
     "practice.show_hint": "Pokaż wskazówkę",
     "practice.show_solution": "Pokaż odpowiedź",
@@ -3968,6 +4133,7 @@ const UI_TEXTS = {
     "import.error_no_rows": "Δεν εντοπίστηκαν γραμμές λεξιλογίου. Ελέγξτε τις στήλες 1 και 2.",
     "import.error_prefix": "Η εισαγωγή απέτυχε:",
     "import.success": "Εισήχθησαν {count} λέξεις.",
+    "import.languages_detected": "Η γλώσσα ελήφθη από τη γραμμή κεφαλίδας: {languages}.",
     "import.success_suffix": "λέξεις εισήχθησαν.",
     "language.foreign": "Ξένη γλώσσα",
     "language.name.ar": "Αραβικά",
@@ -4026,6 +4192,11 @@ const UI_TEXTS = {
     "practice.none_due_initial": "Δεν υπάρχουν ακόμη λέξεις για επανάληψη",
     "practice.random_due": "Τυχαία σειρά όλων των λέξεων που είναι για επανάληψη",
     "practice.multiple_choice": "Πολλαπλή επιλογή",
+    "result.next_due": "Επόμενη επανάληψη σε {duration}",
+    "result.due_now": "Για επανάληψη τώρα",
+    "result.streak": "Σωστό {count}× στη σειρά",
+    "result.again": "Θα ερωτηθεί ξανά σύντομα",
+    "result.tap_continue": "Πατήστε για συνέχεια",
     "practice.retry": "Θα επαναληφθεί.",
     "practice.show_hint": "Εμφάνιση υπόδειξης",
     "practice.show_solution": "Εμφάνιση απάντησης",
@@ -4213,7 +4384,7 @@ window.vocabT = function(id, values={}) {
     Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
   );
 };
-window.UI_TEXT_REFERENCED_IDS = ["list.edit_word", "list.edit_word_aria", "list.edit_save", "list.edit_cancel", "list.edit_saved", "list.search_placeholder", "list.search_count", "answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.multiple_choice", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "backup.confirm_restore", "backup.download", "backup.download_done", "backup.error_empty", "backup.error_generic", "backup.error_invalid", "backup.error_too_new", "backup.heading", "backup.help", "backup.restore", "backup.restore_done", "speech.error_unsupported", "speech.input_button", "speech.input_foreign_title", "speech.input_native_title", "speech.recording", "speech.input_unsupported", "speech.error_not_allowed", "speech.error_service_not_allowed", "speech.error_no_speech", "speech.error_audio_capture", "speech.error_failed", "speech.error_start", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
+window.UI_TEXT_REFERENCED_IDS = ["list.edit_word", "list.edit_word_aria", "list.edit_save", "list.edit_cancel", "list.edit_saved", "list.search_placeholder", "list.search_count", "answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.languages_detected", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.multiple_choice", "result.next_due", "result.due_now", "result.streak", "result.again", "result.tap_continue", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "backup.confirm_restore", "backup.download", "backup.download_done", "backup.error_empty", "backup.error_generic", "backup.error_invalid", "backup.error_too_new", "backup.heading", "backup.help", "backup.restore", "backup.restore_done", "speech.error_unsupported", "speech.input_button", "speech.input_foreign_title", "speech.input_native_title", "speech.recording", "speech.input_unsupported", "speech.error_not_allowed", "speech.error_service_not_allowed", "speech.error_no_speech", "speech.error_audio_capture", "speech.error_failed", "speech.error_start", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
 window.vocabUiAudit = function() {
   const ids = Object.keys(UI_TEXTS.de);
   const missingTranslations = {};
@@ -4260,5 +4431,12 @@ window.dispatchEvent(new Event('vocab-ui-texts-ready'));
 
 </script>
 
+<div class="result-overlay" id="resultOverlay" hidden="" data-no-translate="" role="dialog" aria-live="assertive">
+ <div class="result-title" id="resultTitle"></div>
+ <div class="result-foreign" id="resultForeign"></div>
+ <div class="result-native" id="resultNative"></div>
+ <div class="result-info" id="resultInfo"></div>
+ <div class="result-tap" id="resultTap"></div>
+</div>
 </body>
 </html>
