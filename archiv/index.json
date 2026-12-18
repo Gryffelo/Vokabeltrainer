@@ -4,10 +4,14 @@
   { "file": "Spanisch - 1000 deutsche Hauptwörter mit Artikel und Plural.xlsx", "title": "Hauptwörter Deutsch-Spanisch",
     "foreignLanguage": "de", "nativeLanguage": "es" },
   { "file": "Russisch - 1000 deutsche Hauptwörter mit Artikel und Plural.xlsx", "title": "Hauptwörter Deutsch-Russisch",
-    "foreignLanguage": "de", "nativeLanguage": "ru" },  
+    "foreignLanguage": "de", "nativeLanguage": "ru" },
+  { "file": "Französisch - 1000 deutsche Hauptwörter mit Artikel und Plural.xlsx", "title": "Hauptwörter Deutsch-Französisch",
+    "foreignLanguage": "de", "nativeLanguage": "fr" },
+  { "file": "Italienisch - 1000 deutsche Hauptwörter mit Artikel und Plural.xlsx", "title": "Hauptwörter Deutsch-Italienisch",
+    "foreignLanguage": "de", "nativeLanguage": "it" },
   { "file": "Türkisch - 1000 deutsche Hauptwörter mit Artikel und Plural.xlsx", "title": "Hauptwörter Deutsch-Türkisch",
-    "foreignLanguage": "de", "nativeLanguage": "de" },
+    "foreignLanguage": "de", "nativeLanguage": "tr" },
   { "file": "Arabisch - 1000 deutsche Hauptwörter mit Artikel und Plural.xlsx", "title": "Hauptwörter Deutsch-Arabisch",
-    "foreignLanguage": "de", "nativeLanguage": "ar" },  
+    "foreignLanguage": "de", "nativeLanguage": "ar" },
   { "file": "Albanisch - 1000 deutsche Hauptwörter mit Artikel und Plural.xlsx", "title": "Hauptwörter Deutsch-Albanisch"}
 ] }
