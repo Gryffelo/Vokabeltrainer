@@ -177,6 +177,7 @@ th {
 .archive-info{flex:1;min-width:0}
 .archive-title{font-weight:700;overflow-wrap:anywhere}
 .archive-meta{font-size:.85rem;color:#5b6576;overflow-wrap:anywhere;margin-top:2px}
+.archive-meta.archive-missing{color:#b42318;font-weight:600}
 .archive-panel .status{margin:8px 0 0}
 
 .grade-actions {
@@ -2111,8 +2112,49 @@ if (typeof module !== "undefined" && module.exports) {
       try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('vokabeltrainer-pwa-')).map(async k=>(await caches.open(k)).delete(url)))}catch(e){}
     }
     const res=await fetch(url,{cache:'no-cache'});
-    if(!res.ok)throw new Error('HTTP '+res.status);
+    if(!res.ok){const e=new Error('HTTP '+res.status);e.status=res.status;throw e}
     return res
+  }
+  // [Archiv 404] Mögliche Schreibweisen eines Dateinamens aus index.json (erste = wie angegeben)
+  function archivePathVariants(file){
+    const out=[],add=p=>{p=String(p||'').replace(/^\/+/,'');if(p&&!out.includes(p))out.push(p)};
+    let f=String(file).trim().replace(/\\/g,'/').replace(/^(\.\/)+/,'');
+    const bases=[f];
+    try{const d=decodeURIComponent(f);if(d!==f)bases.push(d)}catch(e){}
+    bases.slice().forEach(b=>{const s=b.replace(/^archiv\//i,'');if(s!==b)bases.push(s)});
+    bases.forEach(b=>[b,b.normalize('NFC'),b.normalize('NFD')].forEach(v=>{
+      add(v);
+      const m=v.match(/^(.*)\.([^./]+)$/);
+      if(m){add(m[1]+'.'+m[2].toLowerCase());add(m[1]+'.'+m[2].toUpperCase())}
+      else ['.xlsx','.csv','.json','.xls'].forEach(x=>add(v+x));
+    }));
+    return out
+  }
+  function archiveUrl(path){return ARCHIVE_DIR+path.split('/').map(encodeURIComponent).join('/')}
+  // Lädt die Datei eines Eintrags; probiert bei 404 die anderen Schreibweisen
+  async function archiveFetchEntry(entry){
+    const list=entry.path?[entry.path,...archivePathVariants(entry.file).filter(p=>p!==entry.path)]:archivePathVariants(entry.file);
+    for(const path of list){
+      try{const res=await archiveFetch(archiveUrl(path));entry.path=path;entry.missing=false;return {res,path}}
+      catch(e){if(e.status!==404)throw e}
+    }
+    entry.missing=true;
+    const e=new Error('NOT_FOUND');e.status=404;throw e
+  }
+  // Prüft nach dem Laden der Übersicht, welche Dateien es auf dem Server gibt (HEAD, ohne Service-Worker-Cache)
+  async function checkArchiveFiles(entries){
+    if(!navigator.onLine)return;
+    await Promise.all(entries.map(async entry=>{
+      for(const path of archivePathVariants(entry.file)){
+        try{
+          const res=await fetch(new URL(archiveUrl(path),location.href).href,{method:'HEAD',cache:'no-cache'});
+          if(res.status===404)continue;
+          entry.path=path;entry.missing=false;return
+        }catch(e){return}
+      }
+      entry.missing=true
+    }));
+    if(archiveEntries===entries)renderArchivePanel()
   }
   function parseArchiveIndex(data){
     const raw=Array.isArray(data)?data:(data&&Array.isArray(data.lists)?data.lists:[]);
@@ -2122,13 +2164,13 @@ if (typeof module !== "undefined" && module.exports) {
   }
   async function loadArchiveIndex(){
     archiveEntries=null;archiveError='';renderArchivePanel();
-    try{archiveEntries=parseArchiveIndex(await (await archiveFetch(ARCHIVE_INDEX)).json())}
+    try{archiveEntries=parseArchiveIndex(await (await archiveFetch(ARCHIVE_INDEX)).json());checkArchiveFiles(archiveEntries)}
     catch(e){archiveEntries=[];archiveError=e.message||String(e)}
     renderArchivePanel()
   }
   async function loadArchiveWords(entry){
-    const res=await archiveFetch(ARCHIVE_DIR+entry.file.split('/').map(encodeURIComponent).join('/'));
-    if(/\.json$/i.test(entry.file)){
+    const {res,path}=await archiveFetchEntry(entry);
+    if(/\.json$/i.test(path)){
       const data=await res.json();
       const list=Array.isArray(data)?data:(data&&Array.isArray(data.words)?data.words:null);
       if(!list)throw new Error('NO_VOCAB_ROWS');
@@ -2176,8 +2218,10 @@ if (typeof module !== "undefined" && module.exports) {
       $('entryStatus').textContent=message
     }catch(err){
       const key={XLSX_LIBRARY:'import.error_library',EMPTY_FILE:'import.error_empty_file',NO_VOCAB_ROWS:'import.error_no_rows'}[err.message];
-      const msg=key?t('import.error_prefix')+' '+t(key):t('import.error_generic',{details:err.message});
+      const msg=err.status===404?t('archive.error_not_found',{file:entry.file}):key?t('import.error_prefix')+' '+t(key):t('import.error_generic',{details:err.message});
+      if(err.status===404)renderArchivePanel();
       const s=$('archiveStatus');if(s)s.textContent=msg;
+      archiveBusy=false;document.querySelectorAll('.archive-item button').forEach(b=>b.disabled=false);
       document.querySelectorAll('.archive-item button').forEach(b=>b.disabled=false)
     }finally{archiveBusy=false}
   }
@@ -2206,6 +2250,7 @@ if (typeof module !== "undefined" && module.exports) {
       if(entry.count)meta.push(t('archive.count',{count:entry.count}));
       if(meta.length)info.appendChild(el('div','archive-meta',meta.join(' · ')));
       if(entry.description)info.appendChild(el('div','archive-meta',entry.description));
+      if(entry.missing)info.appendChild(el('div','archive-meta archive-missing','⚠ '+t('archive.file_missing',{file:'archiv/'+entry.file})));
       const b=el('button','primary',t('archive.import'));b.type='button';b.disabled=archiveBusy;b.onclick=()=>importArchiveEntry(entry);
       li.appendChild(info);li.appendChild(b);ul.appendChild(li)
     });
@@ -2611,6 +2656,8 @@ const UI_TEXTS = {
     "archive.importing": "Liste wird importiert …",
     "archive.done_new": "Neue Liste „{name}“ mit {count} Vokabeln angelegt.",
     "archive.done_current": "{count} Vokabeln übernommen, {skipped} waren schon vorhanden.",
+    "archive.error_not_found": "Die Datei „{file}“ wurde im Ordner archiv/ nicht gefunden. Bitte den Dateinamen in index.json prüfen (Groß-/Kleinschreibung, Leerzeichen, Umlaute, Endung).",
+    "archive.file_missing": "Datei fehlt auf dem Server: {file}",
     "plural.label": "Plural:",
     "plural.none": "kein Plural",
     "practice.retry": "Wird erneut geübt.",
@@ -2801,6 +2848,8 @@ const UI_TEXTS = {
     "archive.importing": "Importing list …",
     "archive.done_new": "Created new list “{name}” with {count} words.",
     "archive.done_current": "{count} words added, {skipped} were already there.",
+    "archive.error_not_found": "The file “{file}” was not found in the archiv/ folder. Please check the file name in index.json (upper/lower case, spaces, special characters, extension).",
+    "archive.file_missing": "File missing on the server: {file}",
     "plural.label": "Plural:",
     "plural.none": "no plural",
     "practice.retry": "Will be practiced again.",
@@ -2991,6 +3040,8 @@ const UI_TEXTS = {
     "archive.importing": "Importando la lista …",
     "archive.done_new": "Se creó la lista nueva «{name}» con {count} palabras.",
     "archive.done_current": "Se añadieron {count} palabras; {skipped} ya existían.",
+    "archive.error_not_found": "No se encontró el archivo «{file}» en la carpeta archiv/. Comprueba el nombre en index.json (mayúsculas/minúsculas, espacios, caracteres especiales, extensión).",
+    "archive.file_missing": "Falta el archivo en el servidor: {file}",
     "plural.label": "Plural:",
     "plural.none": "sin plural",
     "practice.retry": "Se volverá a practicar.",
@@ -3181,6 +3232,8 @@ const UI_TEXTS = {
     "archive.importing": "Импорт списка …",
     "archive.done_new": "Создан новый список «{name}», слов: {count}.",
     "archive.done_current": "Добавлено слов: {count}, уже были в списке: {skipped}.",
+    "archive.error_not_found": "Файл «{file}» не найден в папке archiv/. Проверьте имя файла в index.json (регистр букв, пробелы, особые символы, расширение).",
+    "archive.file_missing": "Файл отсутствует на сервере: {file}",
     "plural.label": "Мн. ч.:",
     "plural.none": "нет мн. ч.",
     "practice.retry": "Будет повторено ещё раз.",
@@ -3371,6 +3424,8 @@ const UI_TEXTS = {
     "archive.importing": "正在导入列表 …",
     "archive.done_new": "已创建新列表“{name}”，共 {count} 个词汇。",
     "archive.done_current": "已添加 {count} 个词汇，{skipped} 个已存在。",
+    "archive.error_not_found": "在 archiv/ 文件夹中找不到文件“{file}”。请检查 index.json 中的文件名（大小写、空格、特殊字符、扩展名）。",
+    "archive.file_missing": "服务器上缺少文件：{file}",
     "plural.label": "复数：",
     "plural.none": "无复数",
     "practice.retry": "将再次练习。",
@@ -3561,6 +3616,8 @@ const UI_TEXTS = {
     "archive.importing": "リストを読み込み中 …",
     "archive.done_new": "新しいリスト「{name}」を作成しました（{count} 語）。",
     "archive.done_current": "{count} 語を追加しました。{skipped} 語は既にありました。",
+    "archive.error_not_found": "archiv/ フォルダーにファイル「{file}」が見つかりません。index.json のファイル名（大文字・小文字、スペース、特殊文字、拡張子）を確認してください。",
+    "archive.file_missing": "サーバーにファイルがありません：{file}",
     "plural.label": "複数形：",
     "plural.none": "複数形なし",
     "practice.retry": "もう一度練習します。",
@@ -3751,6 +3808,8 @@ const UI_TEXTS = {
     "archive.importing": "Importation de la liste …",
     "archive.done_new": "Nouvelle liste « {name} » créée avec {count} mots.",
     "archive.done_current": "{count} mots ajoutés, {skipped} existaient déjà.",
+    "archive.error_not_found": "Le fichier « {file} » est introuvable dans le dossier archiv/. Vérifiez le nom dans index.json (majuscules/minuscules, espaces, caractères spéciaux, extension).",
+    "archive.file_missing": "Fichier absent du serveur : {file}",
     "plural.label": "Pluriel :",
     "plural.none": "pas de pluriel",
     "practice.retry": "Sera révisé à nouveau.",
@@ -3941,6 +4000,8 @@ const UI_TEXTS = {
     "archive.importing": "Importazione della lista …",
     "archive.done_new": "Creata la nuova lista «{name}» con {count} vocaboli.",
     "archive.done_current": "{count} vocaboli aggiunti, {skipped} erano già presenti.",
+    "archive.error_not_found": "Il file «{file}» non è stato trovato nella cartella archiv/. Controlla il nome in index.json (maiuscole/minuscole, spazi, caratteri speciali, estensione).",
+    "archive.file_missing": "File mancante sul server: {file}",
     "plural.label": "Plurale:",
     "plural.none": "nessun plurale",
     "practice.retry": "Verrà ripassato di nuovo.",
@@ -4131,6 +4192,8 @@ const UI_TEXTS = {
     "archive.importing": "Імпорт списку …",
     "archive.done_new": "Створено новий список «{name}», слів: {count}.",
     "archive.done_current": "Додано слів: {count}, вже були у списку: {skipped}.",
+    "archive.error_not_found": "Файл «{file}» не знайдено в папці archiv/. Перевірте назву файлу в index.json (регістр літер, пробіли, особливі символи, розширення).",
+    "archive.file_missing": "Файл відсутній на сервері: {file}",
     "plural.label": "Множина:",
     "plural.none": "немає множини",
     "practice.retry": "Буде повторено ще раз.",
@@ -4321,6 +4384,8 @@ const UI_TEXTS = {
     "archive.importing": "جارٍ استيراد القائمة …",
     "archive.done_new": "تم إنشاء قائمة جديدة «{name}» تحتوي على {count} كلمة.",
     "archive.done_current": "تمت إضافة {count} كلمة، و{skipped} كانت موجودة مسبقًا.",
+    "archive.error_not_found": "لم يتم العثور على الملف «{file}» في المجلد archiv/. يرجى التحقق من اسم الملف في index.json (الأحرف الكبيرة والصغيرة، المسافات، الأحرف الخاصة، الامتداد).",
+    "archive.file_missing": "الملف غير موجود على الخادم: {file}",
     "plural.label": "الجمع:",
     "plural.none": "لا جمع",
     "practice.retry": "ستتم مراجعته مرة أخرى.",
@@ -4511,6 +4576,8 @@ const UI_TEXTS = {
     "archive.importing": "Liste içe aktarılıyor …",
     "archive.done_new": "{count} kelimelik yeni “{name}” listesi oluşturuldu.",
     "archive.done_current": "{count} kelime eklendi, {skipped} kelime zaten vardı.",
+    "archive.error_not_found": "“{file}” dosyası archiv/ klasöründe bulunamadı. Lütfen index.json içindeki dosya adını kontrol edin (büyük/küçük harf, boşluklar, özel karakterler, uzantı).",
+    "archive.file_missing": "Dosya sunucuda yok: {file}",
     "plural.label": "Çoğul:",
     "plural.none": "çoğulu yok",
     "practice.retry": "Yeniden çalışılacak.",
@@ -4701,6 +4768,8 @@ const UI_TEXTS = {
     "archive.importing": "Importowanie listy …",
     "archive.done_new": "Utworzono nową listę „{name}” ({count} słówek).",
     "archive.done_current": "Dodano słówek: {count}, już istniało: {skipped}.",
+    "archive.error_not_found": "Nie znaleziono pliku „{file}” w folderze archiv/. Sprawdź nazwę pliku w index.json (wielkość liter, spacje, znaki specjalne, rozszerzenie).",
+    "archive.file_missing": "Brak pliku na serwerze: {file}",
     "plural.label": "Liczba mnoga:",
     "plural.none": "brak liczby mnogiej",
     "practice.retry": "Zostanie przećwiczone ponownie.",
@@ -4891,6 +4960,8 @@ const UI_TEXTS = {
     "archive.importing": "Γίνεται εισαγωγή της λίστας …",
     "archive.done_new": "Δημιουργήθηκε νέα λίστα «{name}» με {count} λέξεις.",
     "archive.done_current": "Προστέθηκαν {count} λέξεις, {skipped} υπήρχαν ήδη.",
+    "archive.error_not_found": "Το αρχείο «{file}» δεν βρέθηκε στον φάκελο archiv/. Ελέγξτε το όνομα στο index.json (κεφαλαία/πεζά, κενά, ειδικοί χαρακτήρες, κατάληξη).",
+    "archive.file_missing": "Το αρχείο λείπει από τον διακομιστή: {file}",
     "plural.label": "Πληθυντικός:",
     "plural.none": "χωρίς πληθυντικό",
     "practice.retry": "Θα επαναληφθεί.",
@@ -5080,7 +5151,7 @@ window.vocabT = function(id, values={}) {
     Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
   );
 };
-window.UI_TEXT_REFERENCED_IDS = ["list.edit_word", "list.edit_word_aria", "list.edit_save", "list.edit_cancel", "list.edit_saved", "list.search_placeholder", "list.search_count", "answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.languages_detected", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.multiple_choice", "result.next_due", "result.due_now", "result.streak", "result.again", "result.tap_continue", "archive.button", "archive.heading", "archive.close", "archive.loading", "archive.empty", "archive.error_load", "archive.target_label", "archive.target_new", "archive.target_current", "archive.import", "archive.count", "archive.importing", "archive.done_new", "archive.done_current", "plural.label", "plural.none", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "backup.confirm_restore", "backup.download", "backup.download_done", "backup.error_empty", "backup.error_generic", "backup.error_invalid", "backup.error_too_new", "backup.heading", "backup.help", "backup.restore", "backup.restore_done", "speech.error_unsupported", "speech.input_button", "speech.input_foreign_title", "speech.input_native_title", "speech.recording", "speech.input_unsupported", "speech.error_not_allowed", "speech.error_service_not_allowed", "speech.error_no_speech", "speech.error_audio_capture", "speech.error_failed", "speech.error_start", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
+window.UI_TEXT_REFERENCED_IDS = ["list.edit_word", "list.edit_word_aria", "list.edit_save", "list.edit_cancel", "list.edit_saved", "list.search_placeholder", "list.search_count", "answer.known", "answer.unknown", "app.collection_picker", "app.title", "button.speak", "button.speak_solution", "button.translate_from_foreign", "button.translate_from_native", "collection.add", "collection.choose", "collection.confirm_delete", "collection.created", "collection.delete", "collection.deleted", "collection.error_empty_name", "collection.error_keep_one", "collection.error_name_exists", "collection.prompt_add", "collection.prompt_rename", "collection.rename", "collection.renamed", "counter.due", "counter.not_tested", "counter.practice", "counter.test", "counter.total", "entry.error_required", "entry.export_excel", "entry.heading", "entry.hint_label", "entry.import_excel", "entry.import_help", "entry.placeholder.foreign", "entry.placeholder.native", "entry.speak", "entry.success", "import.error_empty_file", "import.error_generic", "import.error_library", "import.error_no_rows", "import.error_prefix", "import.success", "import.languages_detected", "import.success_suffix", "language.foreign", "language.name.ar", "language.name.de", "language.name.el", "language.name.en", "language.name.es", "language.name.fr", "language.name.it", "language.name.ja", "language.name.pl", "language.name.ru", "language.name.tr", "language.name.uk", "language.name.zh", "language.native", "language.option.ar", "language.option.de", "language.option.el", "language.option.en", "language.option.es", "language.option.fr", "language.option.it", "language.option.ja", "language.option.pl", "language.option.ru", "language.option.tr", "language.option.uk", "language.option.zh", "list.confirm_delete_duplicates", "list.confirm_delete_word", "list.delete_duplicates", "list.delete_word", "list.delete_word_aria", "list.duplicates_deleted", "list.duplicates_deleted_count", "list.heading", "list.known_count", "list.no_duplicates", "list.sort_alphabetical", "list.sort_chronological", "list.sort_help", "list.timestamp", "practice.correct_prefix", "practice.feedback.correct", "practice.feedback.retry", "practice.no_hint", "practice.none_due", "practice.none_due_initial", "practice.random_due", "practice.multiple_choice", "result.next_due", "result.due_now", "result.streak", "result.again", "result.tap_continue", "archive.button", "archive.heading", "archive.close", "archive.loading", "archive.empty", "archive.error_load", "archive.target_label", "archive.target_new", "archive.target_current", "archive.import", "archive.count", "archive.importing", "archive.done_new", "archive.done_current", "archive.error_not_found", "archive.file_missing", "plural.label", "plural.none", "practice.retry", "practice.show_hint", "practice.show_solution", "pwa.checking_update", "pwa.install_button", "pwa.install_help", "pwa.update_available", "pwa.update_later", "pwa.update_now", "pwa.updating", "settings.confirm_delete_all_words", "settings.confirm_reset_progress", "settings.delete_all_words", "settings.interface_language", "settings.local_storage_note", "settings.progress_reset", "settings.reset_progress", "settings.reverse_direction", "settings.words_deleted", "backup.confirm_restore", "backup.download", "backup.download_done", "backup.error_empty", "backup.error_generic", "backup.error_invalid", "backup.error_too_new", "backup.heading", "backup.help", "backup.restore", "backup.restore_done", "speech.error_unsupported", "speech.input_button", "speech.input_foreign_title", "speech.input_native_title", "speech.recording", "speech.input_unsupported", "speech.error_not_allowed", "speech.error_service_not_allowed", "speech.error_no_speech", "speech.error_audio_capture", "speech.error_failed", "speech.error_start", "storage.error_save", "tab.entry", "tab.list", "tab.practice", "tab.settings", "tab.test", "test.known_unchanged", "test.none_initial", "test.none_remaining", "test.random_order", "test.restart", "test.restarted", "test.unknown_reset", "time.day", "time.days", "time.hour", "time.hours", "time.minute", "time.minutes", "translate.error_empty", "translate.error_network", "translate.error_no_result", "translate.success", "vocabulary.hint"];
 window.vocabUiAudit = function() {
   const ids = Object.keys(UI_TEXTS.de);
   const missingTranslations = {};
