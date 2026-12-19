@@ -2374,18 +2374,53 @@ if (typeof module !== "undefined" && module.exports) {
   }
   $('recognizeEntryWord').addEventListener('click',()=>startFieldRecognition('recognizeEntryWord','word','foreignLanguage'));
   $('recognizeEntryTranslation').addEventListener('click',()=>startFieldRecognition('recognizeEntryTranslation','translation','nativeLanguage'));
+  // [Vorlesen] Robuste Sprachausgabe (Android/Chrome): Stimmen-Cache, Referenz halten, Watchdog + Neuversuch.
+  const speechState={voices:[],utter:null,token:0,timer:0};
+  function loadVoices(){try{const v=window.speechSynthesis&&window.speechSynthesis.getVoices();if(v&&v.length)speechState.voices=v;}catch(e){}return speechState.voices}
+  if(window.speechSynthesis){
+    loadVoices();
+    try{window.speechSynthesis.addEventListener('voiceschanged',loadVoices);}catch(e){window.speechSynthesis.onvoiceschanged=loadVoices;}
+    // manche Android-Browser liefern Stimmen erst verzögert und ohne Ereignis
+    let tries=0;const poll=setInterval(()=>{if(loadVoices().length||++tries>20)clearInterval(poll)},250);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(e){}loadVoices();}});
+    window.addEventListener('pagehide',()=>{try{window.speechSynthesis.cancel();}catch(e){}});
+  }
   function speakTrainer(text,code){
     text=String(text||'').trim();if(!text)return;
     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){alert(t('speech.error_unsupported'));return;}
-    const synth=window.speechSynthesis; synth.cancel();
-    const aliases={zh:'zh-CN',ja:'ja-JP',ar:'ar-SA',uk:'uk-UA',el:'el-GR',tr:'tr-TR',pl:'pl-PL',ru:'ru-RU',de:'de-DE',en:'en-US',es:'es-ES',fr:'fr-FR',it:'it-IT'};
-    const requested=String(code||'de').toLowerCase().replace('_','-'),base=requested.split('-')[0],utterance=new SpeechSynthesisUtterance(text);utterance.lang=aliases[requested]||requested;
-    let started=false,timeoutId;
+    const synth=window.speechSynthesis;
+    const aliases={zh:'zh-CN',ja:'ja-JP',ar:'ar-SA',uk:'uk-UA',el:'el-GR',tr:'tr-TR',pl:'pl-PL',ru:'ru-RU',de:'de-DE',en:'en-US',es:'es-ES',fr:'fr-FR',it:'it-IT',pt:'pt-PT',nl:'nl-NL'};
+    const requested=String(code||'de').toLowerCase().replace('_','-'),base=requested.split('-')[0],langTag=aliases[requested]||requested;
     const norm=v=>String(v.lang||'').toLowerCase().replace('_','-');
-    function start(){if(started)return;const voices=synth.getVoices()||[];if(!voices.length)return;const candidates=voices.filter(v=>norm(v).split('-')[0]===base);const voice=candidates.find(v=>norm(v)===requested)||candidates.find(v=>norm(v)===String(aliases[requested]||requested).toLowerCase())||candidates[0];if(voice){utterance.voice=voice;utterance.lang=voice.lang;}started=true;cleanup();synth.speak(utterance);}
-    function ready(){start();}
-    function cleanup(){synth.removeEventListener('voiceschanged',ready);if(timeoutId)clearTimeout(timeoutId);}
-    start();if(!started){synth.addEventListener('voiceschanged',ready);timeoutId=setTimeout(()=>{if(!started){utterance.lang=aliases[requested]||requested;started=true;cleanup();synth.speak(utterance);}},1500);}
+    function pickVoice(){const voices=loadVoices();const c=voices.filter(v=>norm(v).split('-')[0]===base);if(!c.length)return null;const exact=c.filter(v=>norm(v)===requested||norm(v)===langTag.toLowerCase());const pool=exact.length?exact:c;return pool.find(v=>v.localService)||pool.find(v=>v.default)||pool[0];}
+    const token=++speechState.token;
+    clearTimeout(speechState.timer);
+    function attempt(n){
+      if(token!==speechState.token)return;
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang=langTag;u.rate=1;u.pitch=1;u.volume=1;
+      const voice=n===0?pickVoice():null; // Neuversuch ohne feste Stimme, falls die gewählte hängt
+      if(voice){u.voice=voice;u.lang=voice.lang;}
+      let started=false;
+      u.onstart=()=>{started=true;clearTimeout(speechState.timer)};
+      u.onend=()=>{if(speechState.utter===u)speechState.utter=null};
+      u.onerror=e=>{
+        const err=e&&e.error;
+        if(token!==speechState.token||err==='interrupted'||err==='canceled')return;
+        clearTimeout(speechState.timer);
+        if(n===0&&!started)retry();
+      };
+      speechState.utter=u; // Referenz halten, sonst verwirft Chrome die Ausgabe evtl. (GC)
+      try{if(synth.paused)synth.resume();synth.speak(u);}catch(e){if(n===0){retry();return;}}
+      // Watchdog: kommt kein onstart, Warteschlange leeren und einmal neu versuchen
+      speechState.timer=setTimeout(()=>{if(token===speechState.token&&!started&&!synth.speaking&&n===0)retry();},1500);
+    }
+    function retry(){if(token!==speechState.token)return;try{synth.cancel();synth.resume();}catch(e){}setTimeout(()=>attempt(1),120);}
+    const busy=synth.speaking||synth.pending||synth.paused;
+    try{synth.cancel();}catch(e){}
+    // direkt nach cancel() verschluckt Chrome manchmal das nächste speak(); dann kurz warten.
+    // Ohne laufende Ausgabe sofort sprechen (bleibt in der Nutzergeste).
+    if(busy)setTimeout(()=>attempt(0),80);else attempt(0);
   }
   $('speakPracticeWord').addEventListener('click',()=>speakTrainer($('practiceWord').textContent,settings.mirrorDirection?(settings.nativeLanguage||'de'):(settings.foreignLanguage||'de')));
   $('speakPracticeSolution').addEventListener('click',()=>speakTrainer($('practiceSolution').textContent,settings.mirrorDirection?(settings.foreignLanguage||'de'):(settings.nativeLanguage||'de')));
